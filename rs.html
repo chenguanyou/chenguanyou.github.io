@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>众生看你 — 一生模拟器 2.0</title>
+<style>
+  :root{
+    --bg:#0b0f14;
+    --panel:#121821;
+    --panel-2:#171f2a;
+    --line:rgba(232,222,199,.13);
+    --line-strong:rgba(232,222,199,.28);
+    --ink:#ece5d5;
+    --ink-dim:#a9a394;
+    --ink-faint:#746f64;
+    --gold:#d8b26a;
+    --gold-soft:#f0d9a8;
+    --coral:#e0836f;
+    --teal:#78b8a6;
+    --red:#c96b6b;
+    --shadow:0 18px 50px rgba(0,0,0,.42);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 600px at 12% -10%, rgba(216,178,106,.10), transparent 60%),
+      radial-gradient(700px 500px at 95% 10%, rgba(120,184,166,.08), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    overflow-wrap:anywhere;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;
+    background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);
+    mix-blend-mode:screen;z-index:99;
+  }
+  .app{max-width:1240px;margin:0 auto;padding:26px 22px 60px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .brand h1{margin:0;font-family:"Songti SC","Noto Serif SC",serif;font-weight:600;font-size:25px;letter-spacing:.14em;color:var(--gold-soft)}
+  .brand span{font-size:12px;color:var(--ink-faint);letter-spacing:.18em}
+  .top-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+  .age-chip,.mood-chip{font-family:"Songti SC",serif;font-size:13px;color:var(--ink-dim);border:1px solid var(--line);border-radius:999px;padding:7px 14px;white-space:nowrap}
+  .mood-chip{color:var(--gold-soft);border-color:rgba(216,178,106,.28);background:rgba(216,178,106,.05)}
+  .ghost-btn{background:transparent;border:1px solid var(--line-strong);color:var(--ink-dim);border-radius:8px;padding:8px 13px;font-size:12px;cursor:pointer;transition:.18s}
+  .ghost-btn:hover{border-color:var(--coral);color:var(--coral);background:rgba(224,131,111,.06)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}
+  .layout.wide{grid-template-columns:1fr}
+  .layout.wide .gaze-col{display:none}
+  .main-col{min-width:0}
+  .card{background:linear-gradient(180deg,rgba(23,31,42,.94),rgba(16,22,30,.94));border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .stage-banner{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 20px;margin-bottom:14px;background:rgba(216,178,106,.06);border:1px solid rgba(216,178,106,.2);border-radius:12px}
+  .stage-banner .name{font-family:"Songti SC",serif;font-size:19px;color:var(--gold-soft);letter-spacing:.12em}
+  .stage-banner .sub{font-size:12px;color:var(--ink-faint)}
+  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-bottom:14px}
+  .stat{padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:rgba(10,14,19,.5)}
+  .stat .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);margin-bottom:7px}
+  .stat .lbl b{color:var(--ink);font-weight:600}
+  .track{height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+  .track i{display:block;height:100%;border-radius:4px;transition:width .5s ease}
+  .content{padding:26px 28px 28px;min-height:330px;position:relative;overflow:hidden}
+  .eyebrow{font-size:11px;letter-spacing:.24em;color:var(--gold);margin-bottom:14px;position:relative;z-index:1}
+  .scene-title{font-family:"Songti SC","Noto Serif SC",serif;font-size:27px;line-height:1.45;margin:0 0 10px;font-weight:600;position:relative;z-index:1}
+  .scene-text{font-size:15px;line-height:1.9;color:var(--ink-dim);margin:0 0 22px;max-width:720px;position:relative;z-index:1}
+  .choices{display:grid;gap:10px;position:relative;z-index:1}
+  .choice{width:100%;text-align:left;cursor:pointer;padding:15px 18px 15px 20px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-left:3px solid var(--line-strong);border-radius:10px;color:var(--ink);font-size:14px;line-height:1.6;transition:.18s}
+  .choice:hover{background:rgba(216,178,106,.08);border-left-color:var(--gold);transform:translateX(4px)}
+  .choice .hint{display:block;font-size:11px;color:var(--ink-faint);margin-top:5px}
+  .primary-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:#1b160c;border:0;border-radius:9px;padding:12px 22px;font-size:14px;font-weight:700;cursor:pointer;transition:.18s;letter-spacing:.06em;position:relative;z-index:1}
+  .primary-btn:hover{background:var(--gold-soft);transform:translateY(-1px)}
+  .result-quote{font-family:"Songti SC",serif;font-size:20px;line-height:1.85;color:var(--gold-soft);border-left:2px solid var(--gold);padding-left:18px;margin:8px 0 22px;position:relative;z-index:1}
+  .delta-wrap{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:22px;position:relative;z-index:1}
+  .delta{font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim);background:rgba(255,255,255,.03)}
+  .delta.up{color:var(--teal);border-color:rgba(120,184,166,.35)}
+  .delta.down{color:var(--coral);border-color:rgba(224,131,111,.35)}
+  .interlude-num{font-family:"Songti SC",serif;font-size:52px;color:var(--gold);line-height:1;margin-bottom:12px}
+  /* danmaku */
+  .danmaku-layer{position:absolute;inset:0 0 auto 0;height:104px;overflow:hidden;pointer-events:none;z-index:0;opacity:.55}
+  .dm{position:absolute;left:100%;top:var(--top);white-space:nowrap;font-size:12px;letter-spacing:.04em;animation:dmMove 7.5s linear infinite;animation-delay:var(--delay)}
+  @keyframes dmMove{from{transform:translateX(0)}to{transform:translateX(-150vw)}}
+  /* intro */
+  .intro{padding:62px 46px;text-align:center;position:relative;overflow:hidden}
+  .intro::after{content:"";position:absolute;width:480px;height:480px;border-radius:50%;border:1px solid rgba(216,178,106,.12);top:-260px;left:calc(50% - 240px);pointer-events:none}
+  .intro h2{font-family:"Songti SC",serif;font-size:52px;letter-spacing:.18em;margin:0 0 16px;color:var(--gold-soft)}
+  .intro .lead{font-family:"Songti SC",serif;font-size:18px;color:var(--ink-dim);letter-spacing:.08em;margin-bottom:10px}
+  .intro .desc{font-size:13px;color:var(--ink-faint);line-height:2;max-width:560px;margin:0 auto 32px}
+  .intro .rules{display:flex;justify-content:center;gap:26px;flex-wrap:wrap;margin-bottom:34px}
+  .intro .rules span{font-size:12px;color:var(--ink-dim);border-bottom:1px dashed var(--line-strong);padding-bottom:6px}
+  /* create */
+  .create{padding:30px 34px}
+  .create h2{font-family:"Songti SC",serif;font-size:28px;margin:0 0 6px;color:var(--gold-soft)}
+  .create .note{font-size:12px;color:var(--ink-faint);margin-bottom:24px}
+  .attr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin-bottom:16px}
+  .attr{padding:15px;border:1px solid var(--line);border-radius:11px;background:rgba(10,14,19,.45)}
+  .attr .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+  .attr .nm{font-family:"Songti SC",serif;font-size:16px;color:var(--ink)}
+  .attr .vl{font-size:13px;color:var(--gold);font-weight:700}
+  .attr .rank{font-size:11px;color:var(--ink-faint);margin-top:8px}
+  .persona-card{display:flex;align-items:center;gap:16px;padding:15px 18px;border:1px solid rgba(216,178,106,.3);border-radius:12px;background:linear-gradient(100deg,rgba(216,178,106,.1),rgba(120,184,166,.05));margin-bottom:16px}
+  .persona-code{font-family:"Songti SC",serif;font-size:30px;letter-spacing:.1em;color:var(--gold);line-height:1}
+  .persona-title{font-size:14px;color:var(--ink);margin-bottom:4px}
+  .persona-desc{font-size:11px;color:var(--ink-faint)}
+  .origin{padding:14px 16px;border:1px dashed rgba(216,178,106,.3);border-radius:10px;font-size:13px;color:var(--ink-dim);margin-bottom:22px}
+  .origin b{color:var(--gold-soft)}
+  .create-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  /* sidebar */
+  .gaze-col{position:sticky;top:20px}
+  .gaze-panel{padding:18px}
+  .side-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;padding:4px;border:1px solid var(--line);border-radius:10px;background:rgba(8,12,17,.5)}
+  .side-tab{background:transparent;border:0;border-radius:7px;color:var(--ink-faint);font-size:12px;padding:8px 4px;cursor:pointer;transition:.18s}
+  .side-tab:hover{color:var(--ink-dim)}
+  .side-tab.active{background:rgba(216,178,106,.14);color:var(--gold-soft)}
+  .gaze-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .gaze-head h3{font-family:"Songti SC",serif;font-size:18px;margin:0;color:var(--gold-soft);letter-spacing:.1em}
+  .gaze-head .avg{font-size:12px;color:var(--ink-faint)}
+  .gaze-sub{font-size:11px;color:var(--ink-faint);margin-bottom:14px}
+  .gaze-list{display:grid;gap:8px;max-height:calc(100vh - 180px);overflow:auto;padding-right:4px}
+  .gaze-list::-webkit-scrollbar,.hot-list::-webkit-scrollbar,.ach-grid::-webkit-scrollbar{width:4px}
+  .gaze-list::-webkit-scrollbar-thumb,.hot-list::-webkit-scrollbar-thumb,.ach-grid::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px}
+  .g-row{border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:rgba(8,12,17,.5);position:relative;transition:border-color .3s,background .3s}
+  .g-row.pulse{border-color:var(--gold);background:rgba(216,178,106,.09)}
+  .g-top{display:flex;align-items:center;gap:9px}
+  .g-eye{width:30px;height:20px;flex:0 0 30px}
+  .g-name{font-size:12px;color:var(--ink);font-weight:600;min-width:52px}
+  .g-label{font-size:11px;margin-left:auto;color:var(--ink-dim)}
+  .g-num{font-size:11px;color:var(--ink-faint);font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+  .g-track{height:3px;background:rgba(255,255,255,.07);border-radius:3px;margin:8px 0 7px;overflow:hidden}
+  .g-track i{display:block;height:100%;transition:width .55s ease}
+  .g-thought{font-size:11px;line-height:1.55;color:var(--ink-faint);font-style:italic}
+  .g-delta{position:absolute;right:10px;top:-6px;font-size:11px;font-weight:700;animation:floatUp 1.3s ease-out forwards;pointer-events:none}
+  @keyframes floatUp{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+  .hot-list{display:grid;gap:7px;max-height:calc(100vh - 180px);overflow:auto;padding-right:4px}
+  .hot-item{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:10px;background:rgba(8,12,17,.5)}
+  .hot-rank{font-family:"Songti SC",serif;font-size:16px;color:var(--ink-faint);text-align:center}
+  .hot-rank.hot-1{color:#e0836f}.hot-rank.hot-2{color:#d8b26a}
+  .hot-topic{font-size:12px;color:var(--ink);line-height:1.4}
+  .hot-meta{font-size:10px;color:var(--ink-faint);margin-top:4px}
+  .hot-badge{font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid var(--line);color:var(--ink-faint)}
+  .hot-badge.hot-1{color:#e0836f;border-color:rgba(224,131,111,.45);background:rgba(224,131,111,.1)}
+  .hot-badge.hot-2{color:#d8b26a;border-color:rgba(216,178,106,.45);background:rgba(216,178,106,.1)}
+  .ach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;max-height:calc(100vh - 180px);overflow:auto;padding-right:4px}
+  .ach{padding:11px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(8,12,17,.5);text-align:center}
+  .ach.locked{opacity:.38}
+  .ach-icon{font-size:21px;margin-bottom:5px}
+  .ach-name{font-size:11px;color:var(--ink);margin-bottom:4px}
+  .ach-desc{font-size:10px;color:var(--ink-faint);line-height:1.5}
+  .empty-side{font-size:12px;color:var(--ink-faint);line-height:1.9;padding:16px 4px;border:1px dashed var(--line);border-radius:10px;text-align:center}
+  /* toast */
+  .ach-toast{position:fixed;right:22px;top:22px;z-index:120;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid rgba(216,178,106,.5);border-radius:12px;background:rgba(20,27,36,.96);box-shadow:var(--shadow);animation:toastIn .35s ease-out}
+  .ach-toast.out{opacity:0;transform:translateX(20px);transition:.4s}
+  .ach-toast-icon{font-size:24px}
+  .ach-toast b{display:block;font-size:12px;color:var(--gold-soft);margin-bottom:3px}
+  .ach-toast span{font-size:11px;color:var(--ink-faint)}
+  @keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+  /* log */
+  .log-card{margin-top:14px;padding:18px 22px}
+  .log-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .log-head h3{font-family:"Songti SC",serif;font-size:16px;margin:0;color:var(--ink-dim)}
+  .link-btn{background:none;border:0;color:var(--gold);font-size:11px;cursor:pointer}
+  .log-list{display:grid;gap:0;max-height:260px;overflow:auto}
+  .log-item{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+  .log-item:first-child{border-top:0}
+  .log-age{font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums;padding-top:2px}
+  .log-age small{display:block;font-size:10px;color:var(--ink-faint);margin-top:2px}
+  .log-body{font-size:12px;color:var(--ink-dim);line-height:1.65}
+  .log-body b{color:var(--ink);font-weight:600}
+  /* modal */
+  .modal-mask{position:fixed;inset:0;background:rgba(4,7,10,.78);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal{max-width:440px;width:100%;padding:30px;border-radius:16px;background:var(--panel);border:1px solid var(--line-strong);box-shadow:var(--shadow)}
+  .modal h3{font-family:"Songti SC",serif;font-size:24px;margin:0 0 12px;color:var(--gold-soft)}
+  .modal p{font-size:13px;line-height:1.9;color:var(--ink-dim);margin:0 0 10px}
+  .modal .soft{font-size:11px;color:var(--ink-faint);border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+  .modal-actions{display:flex;gap:10px;margin-top:22px}
+  .btn-quiet{background:transparent;border:1px solid var(--line-strong);color:var(--ink-dim);border-radius:9px;padding:11px 18px;font-size:13px;cursor:pointer}
+  .btn-quiet:hover{border-color:var(--ink-dim);color:var(--ink)}
+  .btn-danger{background:rgba(201,107,107,.14);border:1px solid rgba(201,107,107,.5);color:#e8a1a1;border-radius:9px;padding:11px 18px;font-size:13px;cursor:pointer}
+  .btn-danger:hover{background:rgba(201,107,107,.24)}
+  /* ending */
+  .end-hero{padding:36px 38px 30px;text-align:center;border-bottom:1px solid var(--line)}
+  .end-hero .small{font-size:11px;letter-spacing:.3em;color:var(--gold);margin-bottom:10px}
+  .end-hero h2{font-family:"Songti SC",serif;font-size:42px;margin:0 0 10px;color:var(--gold-soft)}
+  .end-hero p{font-size:13px;color:var(--ink-dim);line-height:1.9;margin:0}
+  .end-body{padding:26px 38px 34px}
+  .end-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px;margin-bottom:20px}
+  .end-stat{text-align:center;padding:13px 6px;border:1px solid var(--line);border-radius:10px;background:rgba(10,14,19,.4)}
+  .end-stat b{display:block;font-family:"Songti SC",serif;font-size:22px;color:var(--ink);margin-bottom:4px}
+  .end-stat span{font-size:11px;color:var(--ink-faint)}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:22px}
+  .tag{font-size:12px;padding:6px 12px;border:1px solid rgba(216,178,106,.35);border-radius:999px;color:var(--gold-soft);background:rgba(216,178,106,.07)}
+  .report-card{max-width:600px;margin:0 auto 22px;padding:20px 24px;border:1px solid var(--line-strong);border-radius:14px;background:linear-gradient(160deg,rgba(216,178,106,.07),rgba(120,184,166,.04))}
+  .report-head{font-family:"Songti SC",serif;font-size:17px;color:var(--gold-soft);margin-bottom:12px}
+  .report-persona{font-size:12px;color:var(--teal);margin-bottom:10px}
+  .report-text{font-size:13px;line-height:1.9;color:var(--ink-dim);margin-bottom:12px}
+  .report-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .report-tags .tag{font-size:10px;padding:4px 9px}
+  .report-foot,.report-hot{font-size:11px;color:var(--ink-faint);line-height:1.8;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+  .ach-chip{display:inline-block;font-size:16px;margin-right:5px}
+  .epitaph{text-align:center;font-family:"Songti SC",serif;font-size:18px;line-height:1.9;color:var(--ink-dim);padding:18px 0 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:22px}
+  .end-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .hidden{display:none!important}
+  @media(max-width:1180px){
+    .layout{grid-template-columns:minmax(0,1fr) 320px}
+    .gaze-panel{padding:14px}
+    .g-thought{font-size:10px}
+  }
+  @media(max-width:1024px){
+    .layout,.layout.wide{grid-template-columns:1fr}
+    .gaze-col{position:static;order:2}
+    .gaze-list,.hot-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+    .ach-grid{max-height:none}
+  }
+  @media(max-width:600px){
+    .app{padding:16px 12px 40px;width:100%;overflow-x:hidden}
+    .content{padding:26px 16px}
+    .intro,.create,.end-body{padding-left:18px;padding-right:18px}
+    .intro h2{font-size:clamp(32px,10vw,42px)}
+    .scene-title{font-size:clamp(20px,6vw,24px)}
+    .gaze-list,.hot-list{grid-template-columns:1fr}
+    .top-right{gap:8px}
+    .age-chip,.mood-chip{font-size:11px;padding:6px 10px}
+    .brand h1{font-size:21px}
+    .brand span{display:none}
+    .choice{font-size:13px;padding:13px 14px}
+    .dm{font-size:11px}
+    .persona-card{gap:12px}.persona-code{font-size:26px}
+    .report-card{padding:16px}
+    .modal{padding:22px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><h1>众生看你</h1><span>A LIFE IN OTHER PEOPLE'S EYES · 2.0</span></div>
+    <div class="top-right">
+      <div class="mood-chip" id="moodChip">🫠 待机中</div>
+      <div class="age-chip" id="ageChip">尚未出生</div>
+      <button class="ghost-btn hidden" id="exitBtn">提前结束这一世</button>
+    </div>
+  </header>
+  <div class="layout" id="layout">
+    <section class="main-col">
+      <div id="stageBanner"></div>
+      <div id="statsRow"></div>
+      <div class="card" id="contentCard"></div>
+      <div class="card log-card hidden" id="logCard"></div>
+    </section>
+    <aside class="gaze-col">
+      <div class="card gaze-panel" id="gazePanel"></div>
+    </aside>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var STAT_KEYS = [
+    {key:'wealth',name:'财富',color:'#d8b26a'},
+    {key:'health',name:'健康',color:'#78b8a6'},
+    {key:'joy',name:'快乐',color:'#e0a0b0'},
+    {key:'meaning',name:'意义',color:'#8fa8d8'}
+  ];
+
+  var GROUPS = [
+    {key:'parents',name:'父母',color:'#e0a96d'},
+    {key:'teacher',name:'老师',color:'#d9c46a'},
+    {key:'peers',name:'同龄人',color:'#7fc8a9'},
+    {key:'boss',name:'上司',color:'#c98b8b'},
+    {key:'colleagues',name:'同事',color:'#8fb8d8'},
+    {key:'lover',name:'恋人',color:'#e08fa5'},
+    {key:'spouse',name:'配偶',color:'#b48fd8'},
+    {key:'child',name:'子女',color:'#8fd8c8'},
+    {key:'strangers',name:'陌生人',color:'#9aa7b8'},
+    {key:'society',name:'社会',color:'#d8b26a'},
+    {key:'self',name:'你自己',color:'#f2e3c6'}
+  ];
+
+  var DM_POOL = [
+    ['这嗓门能上热搜','像谁？','又来一个','人类幼崽加载中'],
+    ['别卷了先写作业','妈妈觉得你冷','这孩子有梗','老师已读不回'],
+    ['精神状态遥遥领先','早八人已阵亡','课本写满想开摆','这题我会但分不给我'],
+    ['收到马上改第8版','在吗=有活','准点下班是种天赋','工资到账即消失'],
+    ['不婚不是不爱你','催婚组已就位','搭子比对象稳','朋友圈又有人晒娃'],
+    ['脆皮中年人','体检报告比情书长','上有老下有小','已读不回是特权'],
+    ['电子木鱼功德+1','退休比上班还忙','小孩教老人，反过来了','人生进度条99%']
+  ];
+
+  var HOT_MAP = {
+    '哭得理直气壮':'#产房最响的娃#','安静得让人心慌':'#乖小孩后来都怎么样了#','抓住母亲的手不放':'#人类幼崽第一次抓人#',
+    '拼命踢腿，闹腾到出院':'#体重轻脾气大#','安静地睡着，让大人着急':'#隔着玻璃长大#',
+    '憋半天才哼一声':'#开嗓前的犹豫#','继续装睡，不配合':'#静音模式开启#','睁眼盯住她的脸':'#不说话但看得很认真#',
+    '把整层楼叫醒':'#凌晨三点最响#','配合夜色不出声':'#夜班人的温柔#','在夜里抓住她的手':'#熬夜第一天的战利品#',
+    '和雨声比谁响':'#第一场音量竞赛#','把话留给雨说':'#安静也是一种出场#','在雨声里抓住她的手':'#雨夜里最暖的东西#',
+    '熬过去了，但身子弱了':'#身体记了这笔账#','住了半个月院':'#病房里的消毒水味#',
+    '出去，看看另一种活法':'#把年轻当签证#','留在原地，把书读好':'#世界不会跑掉#',
+    '哭给全村听':'#嗓门就是通知书#','先观察，再开口':'#这孩子有主意#','抓住那双粗糙的手':'#粗糙的手也靠得住#',
+    '给流程一点意外':'#标准产品出偏差#','安静得像标准产品':'#太乖了反而让人不安#','碰一下她的指尖':'#流程外的一秒#',
+    '盖过广播杂音':'#喇叭里没人料到#','裹成粽子不哭':'#那年没有暖气#','冻僵前抓住她的手':'#先抓住唯一的火源#',
+    '让第一张照片拍糊':'#手抖式摄影#','在照片里保持面无表情':'#群里等看图#','举起没扎针的那只手':'#这张拍得最好#',
+    '隔着开口抓住她的手指':'#玻璃挡不住手劲#','笑着开嗓':'#出生即笑#','笑着抓住她的手':'#第一份好运分给她#',
+    '笑完就盯着天花板':'#认真记第一天的账#','把委屈哭出来':'#一次性哭完#','被抱回来也不吭声':'#好像什么都发生过#',
+    '这次抓住不撒手':'#确认过就不再松开#','又凶又稳地哭':'#把脾气用在第一声#','攥住就不松':'#拳头比哭声先到#',
+    '不哭不闹，只攥着拳':'#沉默版下马威#','给这份期待一个下马威':'#先哭为敬#','稳得像早就知道剧本':'#不急着表态#',
+    '先抓住眼前的人':'#比起称呼先认得手#','把那半秒盖过去':'#用哭声填平停顿#','好像已经听懂了':'#安静地看灯#',
+    '替她接住那半秒':'#先握住她的手#',
+    '忍着，不哭':'#男子汉不许哭#','哭出来，哭完再玩':'#疼就是疼#','反问：那你是男子汉吗':'#规矩也能被提问#',
+    '照做，安静坐着':'#文静是一种训练#','偏要爬树给他们看':'#树上风很大#','问一句：为什么？':'#有些规矩没有理由#',
+    '跟着吹，装作什么都懂':'#合群有时候很贵#','老实说：我还没遇到':'#不演也是一种立场#','翻墙出去真的谈一场':'#传闻比事实夸张#',
+    '不服，冲进竞赛班':'#把那句话当燃料#','认了，把精力放别的科目':'#省下的力气也是力气#','用成绩把这句话堵回去':'#不吵直接交卷#',
+    '正面回答：不影响工作':'#答案写死#','反问：这是面试问题吗':'#边界摆上桌#','含糊过去，先把 offer 拿到':'#先活下来再说#',
+    '接下所有活':'#把未来押在今晚#','问一句加班费怎么算':'#总得算清楚#','准点走，周末属于自己':'#不把命全交出去#',
+    '继续工作，这是我的事':'#我还有自己的名字#','先顾家，以后再说':'#以后是哪一天#','把问题丢回去：你问过新郎吗':'#同一把尺子#',
+    '硬撑：都安排好了':'#面子先撑住#','坦白：现在给不起':'#至少他说了实话#','谈条件：一起扛':'#两个人写进答案#',
+    '把这句话当耳旁风':'#两边的账自己算#','真的退了一步':'#推掉一个项目#','反问：家里的事谁规定只能我做':'#默认设置翻出来#',
+    '报一个漂亮数字':'#面子先过这关#','说实话：也就那样':'#不拿数字当简历#','提前离席，回去陪家人':'#这顿不亏#',
+    '去，站最前面':'#把位置占回来#','只站在最后一排':'#站后面也挺好#','不去，嫌吵':'#我图个清静#',
+    '天天去，棋友比家人还熟':'#棋盘上的人生#','去，但每盘都要赢':'#胜负欲不会退休#','不去，教邻居孩子下棋':'#棋盘往外递#',
+    '抢回来，哪怕打一架':'#沙坑边上的边界感#','告状，找大人':'#告状精的童年#','让给他，反正不值钱':'#懂事得让人心疼#',
+    '偷偷改分数':'#改分数被抓现场#','老实拿回去挨骂':'#诚实小孩的夜晚#','把卷子折成纸飞机':'#卷子飞走了#',
+    '当场认错':'#认错速度天花板#','死不承认':'#嘴硬的一生从这里开始#','把纸条内容念出来':'#公开处刑式幽默#',
+    '举起课本展示':'#精神状态遥遥领先#','赶紧擦掉':'#求生欲XP#','写得更狠一点':'#发疯文学入门#',
+    '报热门专业，好找工作':'#标准答案人生#','报真正喜欢的':'#这次是我自己选的#','听父母的':'#把笔交给别人#',
+    '不上了，直接走':'#那个夏天他真走了#','答应':'#操场看台的心动#','拒绝，先往前走':'#心动排到队尾#','暧昧着不表态':'#含糊有时最贵#',
+    '大厂，发光发热到凌晨':'#凌晨地铁同一种疲惫#','小公司，准点下班':'#准点下班是什么体验#','考编，稳字当头':'#稳定到底值不值#','创业，赌一把':'#命运偏爱莽撞的人#',
+    '把功劳说成自己的':'#会议室那几秒#','主动让出去':'#够意思的人#','当面摊牌要公平':'#没赢但没吞下去#',
+    '秒回"在"':'#在吗等于有活#','装睡，明早再说':'#已读不回保命#','回一个"在"，然后沉默':'#薛定谔的在线#',
+    '带个对象回去（租的也算）':'#租来的对象也过年#','认真说：我不急':'#我的人生我自己排期#','摔门回房间':'#饭桌主菜是我#',
+    '好，我们结婚':'#终于等到这句话#','不，我选择不婚':'#不婚不是不爱你#','先恋爱，不领证':'#保留退出键#','将就一下，年纪到了':'#把人生交给截止日期#',
+    '养只猫，把它当家人':'#猫选择的家#','把所有时间给事业':'#用事业填满空缺#','领养一个孩子':'#不是血缘是决定#','开始怀疑当初的选择':'#到底是我选的还是我怕了#',
+    '郑重敬茶':'#茶杯碰到一起#','敷衍走流程':'#连演都懒得演#','当场宣布不办了':'#我一个人的婚礼#',
+    '生一个':'#我来了请多指教#','两个起步':'#睡眠重新分配#','丁克，两个人过':'#把爱留给彼此#',
+    '忍着，为了孩子':'#把自己排在最后#','坐下来谈':'#裂缝不再灌风#','离婚':'#从围城里出来#','外面找个人':'#所有谎话同时到期#',
+    '发个测试链接回去':'#用魔法打败魔法#','甩一句"不婚，谢谢关心"':'#不婚谢谢关心#','抢完红包就装死':'#成年人基本礼仪#',
+    '接过来同住':'#药盒和老花镜#','给钱，但不回家':'#孝顺转账#','太忙，先放着':'#他忙都忙#','翻旧账，断绝关系':'#一次算清几十年#',
+    '笑，承认他赢了':'#他赢了#','压下去，我是长辈':'#用年龄压人#','把门关上':'#走廊里的心跳#',
+    '关你什么事':'#边界感晚年保险#','确实有点遗憾':'#有些门关上了#','把侄子外甥当自家孩子':'#血缘之外也有家#',
+    '立刻停下休养':'#终于肯停了#','扛一扛，过了这阵就好':'#抽屉里很多张报告#','辞职，去山里住半年':'#山里没有信号#',
+    '发一句"我已经赢了"':'#脆皮中年人活着就是赢#','默默退出群聊':'#清净得有点空#','晒一张自己的体检单':'#原来大家都一样#',
+    '去老年大学学画画':'#冰箱上的第一张画#','帮邻居带孩子':'#他挺热心#','每天坐在窗边':'#树换了四次颜色#','做年轻时没做的事':'#还不算晚#',
+    '让他教，认真记笔记':'#角色换过来了#','嘴硬：我早就懂了':'#长辈的最后倔强#','放下手机，去楼下走走':'#不同意也没关系#',
+    '值':'#我认了#','不值，但不后悔':'#两条都成立#','别问了':'#答案不必交卷#','把这一生写下来':'#原来可以这样活#',
+    '贷款买，早买早享受':'#月供三千八#','买辆二手的，先上路':'#二手也有春天#','不买，继续挤地铁':'#不被消费主义拿捏#',
+    '追进去，重仓一把':'#牛回速归之后#','只买一点，当交学费':'#A股知识付费#','不碰，看他们演':'#救救孩子#',
+    '梭哈，年轻人要敢赌':'#这波要么翻倍要么归零#','小仓位试试，就当买彩票':'#五百变八百#','不碰，睡个好觉':'#觉比K线重要#',
+    '硬生生躲开，摔进绿化带':'#活着就是赢#','被撞了，住院半个月':'#病房里的第五稿#','提前刹车，提前变道':'#我今天不想消失#',
+    '掏空六个钱包上车':'#六个钱包换一把钥匙#','先租着，不急':'#不被一套房定义#','买远郊小户型，自己扛':'#早起一小时#',
+    '重仓科技股，做多未来':'#凌晨三点的未来#','只买一点，定投指数':'#不猜顶不抄底#','不碰，时差不是借口':'#觉比财报重要#',
+    '买金豆，攒着':'#小金库在长大#','买金饰，戴着图个吉利':'#消费属性保值#','看看就走':'#不追高#',
+    '拆东墙补西墙':'#第三个借贷App#','坦白，找家人一起扛':'#怎么不早说#','躺平，打电话协商':'#终于敢接电话了#',
+    '重仓银豆，等暴涨':'#穷人的黄金#','少量买点，当首饰':'#戴了十年的银戒指#','不碰，黄金都没搞懂':'#能力圈以外#',
+    '猛踩刹车，原地惊魂':'#半米距离#','追尾，走保险修车':'#今天捡回一条命#','提前变道，避开这一劫':'#小心点总没错#',
+    '提前还，少欠一天是一天':'#终于轻了#','留着现金，不提前还':'#手里有粮#','先还清最贵那笔':'#先砍最疼的#',
+    '站稳了，扶住路牙':'#还能走#','摔了一跤，骨折住院':'#您怎么不小心点#','早两步停下，等它过去':'#不急了#',
+    '买一点，图个安心':'#给自己留个底#','不买，钱留着看病':'#流动性最重要#',
+    '交了押金，买机票过去':'#月薪三万的代价#','先查了查，果断拉黑':'#天上不会掉馅饼#','交了五千"保证金"就没再联系':'#就当买个教训#',
+    '去，趁年轻多看看':'#把世界当办公室#','不去，先把眼前的路走稳':'#远方不等于答案#',
+    '低头背话术，先活下来':'#先活着再说#','装病，能躲一天是一天':'#把身体当防线#','偷偷把编号写在卫生纸上':'#给未来留一条线#',
+    '照着念，业绩就是命':'#老人叫我孩子#','故意聊砸，让对方拉黑':'#用笨拙保护别人#','把话术本塞给新人，说：别信':'#把良心传下去#',
+    '说一切都好，别让他们担心':'#那句一切都好#','用暗号求救：我欠了债':'#藏在家常话里#','直接哭着说：我被骗了':'#把体面扔掉#',
+    '订票，说走就走':'#把日子过成机票#','先攒钱，以后再说':'#以后是哪一天#',
+    '半夜翻墙，赌一把':'#把命押在几秒里#','让家里凑赎金':'#把自由标上价格#','再等等，说不定明天有机会':'#希望是最慢的牢#',
+    '治，砸锅卖铁也治':'#砸锅卖铁也要活#','不治了，把钱留给孩子':'#把终点提前写好#','换家医院，再查一次':'#抓住一点不同#',
+    '卖房，带全家过去':'#把人生连根拔起#','先去考察一趟':'#慢生活也要交房租#','不去，这里才是家':'#根不是换个地方就有的#',
+    '把经历讲给年轻人听':'#别再有人去了#','什么都不说，把它锁起来':'#锁进不上锁的抽屉#','去做反诈志愿者':'#把伤疤变成路标#',
+    '住进医院，好好治':'#早该来了#','扛一扛，不想给孩子添麻烦':'#他总说没事#',
+    '补上这趟旅行':'#迟到几十年也出发#','把车票夹回书里':'#有些地方留在纸上#'
+  };
+
+  var ACHIEVEMENTS = [
+    {id:'persona',name:'人格已生成',desc:'知道自己是什么型了',icon:'🧬',check:function(s){return !!s.persona;}},
+    {id:'reroll',name:'命运不服',desc:'重掷过属性',icon:'🎲',check:function(s){return s.rerolls>0;}},
+    {id:'danmaku',name:'弹幕护体',desc:'被围观了一整生',icon:'💬',check:function(s){return s.log.length>=5;}},
+    {id:'bigtech',name:'福报接收者',desc:'在大厂加过班',icon:'💻',check:function(s){return !!s.flags.bigtech;}},
+    {id:'moyu',name:'准点下班',desc:'把夜晚留给自己',icon:'🕕',check:function(s){return !!s.flags.smallco;}},
+    {id:'startup',name:'赌一把',desc:'创业过，无论输赢',icon:'🎯',check:function(s){return !!s.flags.startup;}},
+    {id:'never',name:'不婚勇士',desc:'说了不，并坚持了',icon:'🚫',check:function(s){return !!s.flags.neverMarried;}},
+    {id:'cat',name:'猫奴',desc:'养了只猫当家人',icon:'🐈',check:function(s){return !!s.flags.cat;}},
+    {id:'dink',name:'丁克快乐',desc:'把爱留给彼此',icon:'🐱',check:function(s){return !!s.flags.dink;}},
+    {id:'adopt',name:'选择成为父母',desc:'不是血缘，是决定',icon:'🧸',check:function(s){return !!s.flags.adopted;}},
+    {id:'divorce',name:'走出围城',desc:'承认路走到了头',icon:'🚪',check:function(s){return !!s.flags.divorced;}},
+    {id:'hot3',name:'热搜常客',desc:'人生上过三次热搜',icon:'🔥',check:function(s){return s.hot.length>=3;}},
+    {id:'mountain',name:'山里半年',desc:'真的停下来过',icon:'⛰️',check:function(s){return !!s.flags.mountain;}},
+    {id:'self',name:'自我认同',desc:'最终认自己这一版',icon:'🪞',check:function(s){return s.gaze.self>=70;}},
+    {id:'herway',name:'她自己选',desc:'没照着模板活完',icon:'👑',check:function(s){return s.gender==='女'&&s.gaze.self>=70;}},
+    {id:'hisway',name:'他没硬撑',desc:'没把标准答案当人生',icon:'🧭',check:function(s){return s.gender==='男'&&s.gaze.self>=70;}},
+    {id:'exit',name:'提前退场',desc:'按下了停止键',icon:'⏹️',check:function(s){return s.endType==='exit';}},
+    {id:'natural',name:'自然落幕',desc:'走完了全程',icon:'🌙',check:function(s){return s.endType==='natural';}},
+    {id:'carowner',name:'有车一族',desc:'贷款也开上了车',icon:'🚗',check:function(s){return !!s.flags.carowner;}},
+    {id:'homeowner',name:'房奴',desc:'名字写进了房产证',icon:'🏠',check:function(s){return !!s.flags.homeowner;}},
+    {id:'debt',name:'负债累累',desc:'还款日撞在一起',icon:'💸',check:function(s){return !!s.flags.debt;}},
+    {id:'astock',name:'A股玩家',desc:'在绿海里冲过浪',icon:'📉',check:function(s){return !!s.flags.investorA;}},
+    {id:'usstock',name:'美股玩家',desc:'凌晨三点盯过盘',icon:'🌙',check:function(s){return !!s.flags.investorUS;}},
+    {id:'gold',name:'黄金玩家',desc:'买过小金豆',icon:'🥇',check:function(s){return !!s.flags.gold;}},
+    {id:'silver',name:'白银玩家',desc:'穷人的黄金',icon:'🥈',check:function(s){return !!s.flags.silver;}},
+    {id:'crypto',name:'加密玩家',desc:'梭哈过，无论输赢',icon:'₿',check:function(s){return !!s.flags.crypto;}},
+    {id:'crash',name:'车祸幸存者',desc:'与死神擦肩而过',icon:'🚑',check:function(s){return !!s.flags.crash;}},
+    {id:'debtfree',name:'成功上岸',desc:'把最贵那笔还完了',icon:'🆓',check:function(s){return s.flags.debtfree;}},
+    {id:'ill',name:'与病共处',desc:'住过院，与身体谈过判',icon:'🏥',check:function(s){return !!s.flags.ill;}},
+    {id:'cancerFree',name:'熬过来了',desc:'最难的那关过了',icon:'🌱',check:function(s){return !!s.flags.cancerFree;}},
+    {id:'travel',name:'说走就走',desc:'真的出发过',icon:'🧳',check:function(s){return !!s.flags.traveled;}},
+    {id:'abroad',name:'看看世界',desc:'在别处生活过一阵',icon:'🌍',check:function(s){return !!s.flags.abroad;}},
+    {id:'scam',name:'差点没命',desc:'与骗局擦肩或被困',icon:'⚠️',check:function(s){return !!s.flags.scam;}},
+    {id:'myanmar',name:'被困园区',desc:'那段日子没有窗',icon:'🔒',check:function(s){return !!s.flags.myanmar;}},
+    {id:'myanmarEscape',name:'逃出来的',desc:'把命押在几秒钟里',icon:'🏃',check:function(s){return !!s.flags.myanmarEscape;}},
+    {id:'myanmarReturn',name:'回家了',desc:'终于又踩上自己的土地',icon:'🛬',check:function(s){return !!s.flags.myanmarReturn;}}
+  ];
+
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+  function rnd(){return (typeof S!=='undefined'&&S&&S.rng)?S.rng():Math.random();}
+  function rand(a,b){return a+Math.floor(rnd()*(b-a+1));}
+  function mulberry32(a){
+    return function(){
+      a|=0;a=a+0x6D2B79F5|0;
+      var t=Math.imul(a^a>>>15,1|a);
+      t=t+Math.imul(t^t>>>7,61|t)^t;
+      return ((t^t>>>14)>>>0)/4294967296;
+    };
+  }
+  function hashAttrs(){
+    var h=0;
+    Object.keys(S.attrs).forEach(function(k){h=(h*31+S.attrs[k])|0;});
+    return h>>>0;
+  }
+  function hashStr(str){
+    var h=2166136261;
+    for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+    return h>>>0;
+  }
+  function hasKid(s){return (s.flags.child>0)||!!s.flags.adopted;}
+  function yearOf(age){return S.birthYear?S.birthYear+age:0;}
+  function pronoun(){return S.gender==='女'?'她':'他';}
+  function evWeight(e){
+    if(typeof e.weight==='function')return Math.max(1,e.weight(S));
+    return Math.max(1,e.weight||1);
+  }
+  function weightedPick(pool,n){
+    var arr=pool.slice(),out=[];
+    while(out.length<n&&arr.length){
+      var total=0;
+      arr.forEach(function(e){total+=evWeight(e);});
+      var r=rnd()*total,acc=0,idx=arr.length-1;
+      for(var i=0;i<arr.length;i++){
+        acc+=evWeight(arr[i]);
+        if(r<=acc){idx=i;break;}
+      }
+      out.push(arr.splice(idx,1)[0]);
+    }
+    return out;
+  }
+
+  var OPENINGS = [
+    {id:'loud',title:'你降生了，第一声哭惊动了整层楼。',text:'护士把你抱起来，产房外的人同时伸长了脖子。这是你第一次被这么多人注视——你什么也没做，只是活着。',dm:['像谁？','又来一个','人类幼崽加载中','这嗓门能上热搜'],choices:[
+      {label:'哭得理直气壮',hint:'肺活量就是你最初的权力',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'这嗓门，将来能干大事——如果能睡着的话。'},result:'整层楼都记住了你。父母轮流抱着你走到天亮。'},
+      {label:'安静得让人心慌',hint:'乖，有时是一种早期策略',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'乖得有点过头了。'},result:'他们夸你懂事，语气里却掺着一点不安。'},
+      {label:'抓住母亲的手不放',hint:'五根手指，第一份执念',effects:{parents:8,self:4,joy:3},thoughts:{parents:'手劲真大，像是要抓住什么。'},result:'她没抽回手。那一刻，你们之间有了默契。'}
+    ]},
+    {id:'silent',title:'你出生时几乎没出声。',text:'护士拍了两下，你才不情愿地哼了一声。产房外的人探头探脑，以为里面出了什么事。',dm:['静音模式开启','这娃有个性','产房外比产房里吵','人类幼崽加载中'],choices:[
+      {label:'憋半天才哼一声',hint:'开嗓前的最后一次犹豫',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'终于哭了，吓死我们。'},result:'憋了半天的哭声一出来，产房外的人齐声松了口气。'},
+      {label:'继续装睡，不配合',hint:'把哭声省到以后用',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'乖得有点过头了。'},result:'他们夸你懂事，语气里却掺着一点不安。'},
+      {label:'睁眼盯住她的脸',hint:'不说话，但看得很认真',effects:{parents:8,self:4,joy:3},thoughts:{parents:'手劲真大。'},result:'她没抽回手。那一刻，你们之间有了默契。'}
+    ]},
+    {id:'night',title:'凌晨三点，整栋楼都睡了，只有产房亮着。',text:'你挑了最安静的时间降生。走廊尽头的灯闪了一下，值夜的护士小跑过来。',dm:['凌晨三点加载中','夜班人的噩梦','这娃会挑时间','人类幼崽加载中'],choices:[
+      {label:'把整层楼叫醒',hint:'半夜最响的那个变量',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'三点了，你还能再响点吗。'},result:'凌晨三点，你的哭声穿过走廊。值夜的护士记住了这一天。'},
+      {label:'配合夜色不出声',hint:'给值夜的人留点余地',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'太安静了，有点怕。'},result:'夜太安静，护士过来看了你好几次。'},
+      {label:'在夜里抓住她的手',hint:'熬夜第一天的战利品',effects:{parents:8,self:4,joy:3},thoughts:{parents:'她困得不行，还没松手。'},result:'她困得眼睛都睁不开，却一直没松手。'}
+    ]},
+    {id:'rain',title:'你出生那天，外面下着雨。',text:'雨点敲在窗玻璃上，产房里混着消毒水的味道。有人说这是好兆头，没人在意这话是不是客气。',dm:['下雨天出生','雨水拌着哭声','这娃自带BGM','人类幼崽加载中'],choices:[
+      {label:'和雨声比谁响',hint:'第一场音量竞赛',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'这嗓子，比雨还急。'},result:'雨声和哭声混在一起，谁也分不清哪个更响。'},
+      {label:'把话留给雨说',hint:'安静也是一种出场',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'怎么不哭呢。'},result:'窗外的雨下了整夜，你一声没吭。'},
+      {label:'在雨声里抓住她的手',hint:'雨夜里最暖的东西',effects:{parents:8,self:4,joy:3},thoughts:{parents:'小手还挺有劲。'},result:'她听着雨，握着你的手，觉得这一夜很长。'}
+    ]},
+    {id:'village',title:'村卫生所的灯忽明忽暗，你在半夜降生。',text:'接生婆的手很粗糙，屋里烧着煤炉。父亲在院子里来回走，踩出一圈泥印。',when:function(s){return s.attrs.family<42;},weight:1.7,dm:['村里又添一个','接生婆手很稳','这娃命硬','人类幼崽加载中'],choices:[
+      {label:'哭给全村听',hint:'嗓门就是通知书',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'这嗓门能传到村口。'},result:'接生婆笑着说，这嗓门能传到村口。'},
+      {label:'先观察，再开口',hint:'屋里人太多，先看看',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'这孩子有主意。'},result:'屋里人轮流逗你，你就是不吭声。奶奶说这孩子有主意。'},
+      {label:'抓住那双粗糙的手',hint:'粗糙的手也靠得住',effects:{parents:8,self:4,joy:3},thoughts:{parents:'她抓着不放。'},result:'母亲的手粗糙，你抓住就不放。她笑了，眼泪却掉下来。'}
+    ]},
+    {id:'vip',title:'VIP 产房里，一切按流程走。',text:'月嫂、育婴师、家属排队等着。你被称重、擦洗、包好，像一件刚出厂的精密产品。',when:function(s){return s.attrs.family>=68;},weight:1.8,dm:['配置拉满','第一张照片已修图','这娃赢在起跑线','人类幼崽加载中'],choices:[
+      {label:'给流程一点意外',hint:'标准产品也会出偏差',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'流程失控了。'},result:'月嫂立刻把你抱去称重，全程像在走流程。'},
+      {label:'安静得像标准产品',hint:'太乖了，反而让人不安',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'育婴师说你太乖。'},result:'育婴师说你太乖，父母对望了一眼，没说话。'},
+      {label:'碰一下她的指尖',hint:'流程里唯一不标准的部分',effects:{parents:8,self:4,joy:3},thoughts:{parents:'她刚做完手术。'},result:'她刚做完手术，抬不起手，就用指尖碰了碰你。'}
+    ]},
+    {id:'oldyear',title:'广播里正在播天气，你裹着棉被降生。',text:'屋里没有暖气，炉子上的水壶冒着白气。父亲翻遍柜子，找出一件他小时候的棉袄。',when:function(s){return s.birthYear<1985;},weight:1.4,dm:['那年的广播','棉袄传三代','这娃生得巧','人类幼崽加载中'],choices:[
+      {label:'盖过广播杂音',hint:'喇叭里没人料到这一声',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'这嗓子真亮。'},result:'广播还在播天气。你的哭声盖过了杂音。'},
+      {label:'裹成粽子不哭',hint:'冷得懒得开口',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'裹得像个粽子。'},result:'家里没暖气，你被裹成一只粽子，安静得像没醒。'},
+      {label:'冻僵前抓住她的手',hint:'先抓住唯一的火源',effects:{parents:8,self:4,joy:3},thoughts:{parents:'她冻得发抖。'},result:'她冻得发抖，却把你捂得很紧。'}
+    ]},
+    {id:'newyear',title:'父亲在产房外，给还没名字的你建了个相册。',text:'手机屏幕亮着，他拍了第一张照片，手抖得厉害。家里群里等着看孩子长什么样。',when:function(s){return s.birthYear>=2000;},weight:1.5,dm:['相册第一张','手抖式摄影','群里等看图','人类幼崽加载中'],choices:[
+      {label:'让第一张照片拍糊',hint:'手抖的不只是快门',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'手机都掉床上了。'},result:'父亲手一抖，手机掉在床上。相册里第一张照片拍糊了。'},
+      {label:'在照片里保持面无表情',hint:'先不急着配合镜头',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'半天没人回。'},result:'父亲拍了张照片发家庭群，半天没人回。他反复看那张小脸。'},
+      {label:'举起没扎针的那只手',hint:'画面终于不糊了',effects:{parents:8,self:4,joy:3},thoughts:{parents:'这张拍得最好。'},result:'她举起没扎针的那只手，让你握着。画面被拍下来，存了很多年。'}
+    ]},
+    {id:'weak',title:'你被送进保温箱，比预想中早了很多。',text:'体重偏轻，护士说要先观察。父母隔着玻璃看你，手贴在玻璃上，像贴在你的背上。',when:function(s){return s.attrs.body<48;},weight:1.6,dm:['保温箱限定款','体重偏轻脾气不小','隔着玻璃看','人类幼崽加载中'],choices:[
+      {label:'拼命踢腿，闹腾到出院',hint:'体魄虽弱，脾气不小',effects:{health:4,parents:5,self:3},thoughts:{parents:'这小家伙倔得很。'},result:'出院那天你哭得最大声。父母在走廊里同时松了肩。'},
+      {label:'安静地睡着，让大人着急',hint:'沉默也是存在感',effects:{parents:7,health:-2,self:-2},thoughts:{parents:'太安静了，有点怕。'},result:'他们轮流守着，谁也没睡好。你醒来时，世界已经换了灯光。'},
+      {label:'隔着开口抓住她的手指',hint:'玻璃挡不住手劲',effects:{parents:8,self:4,joy:3},thoughts:{parents:'她把手指递过去。'},result:'隔着保温箱的开口，她把手指递给你。你握住了。'}
+    ]},
+    {id:'lucky',title:'护士说你一出来就笑了。',text:'接生的人愣了一下，又说可能是巧合。产房外的人听说后，都抢着要看一眼。',when:function(s){return s.attrs.luck>=68;},weight:1.3,dm:['出生即笑','这娃自带好运','产房里少见','人类幼崽加载中'],choices:[
+      {label:'笑着开嗓',hint:'好运也要发声',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'接生的人说你有福气。'},result:'接生的人愣了一下，说这孩子有福气。'},
+      {label:'笑着抓住她的手',hint:'第一份好运分给她',effects:{parents:8,self:4,joy:3},thoughts:{parents:'一来就占了最重要的位置。'},result:'她笑出了声，说你一来就把家里最重要的位置占了。'},
+      {label:'笑完就盯着天花板',hint:'认真记第一天的账',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'在记第一天的账。'},result:'你睁着眼看天花板，像在认真记第一天的账。'}
+    ]},
+    {id:'unlucky',title:'护士抱错了人，差点把你抱给别人。',text:'两个婴儿包被长得一样。家属当场认出不对，走廊里一阵忙乱。你被抱回母亲怀里时还很淡定。',when:function(s){return s.attrs.luck<38;},weight:1.5,dm:['差点抱错','抱错现场','第一天就上热搜','人类幼崽加载中'],choices:[
+      {label:'把委屈哭出来',hint:'一次性哭完',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'护士一直道歉。'},result:'抱错被发现，两个家庭都吓了一跳。护士抱着你道歉，你哭得更响。'},
+      {label:'被抱回来也不吭声',hint:'好像什么都发生过',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'一直盯着你看。'},result:'被送回母亲怀里时，你一声没哭。她却一直盯着你看。'},
+      {label:'这次抓住不撒手',hint:'确认过，就不再松开',effects:{parents:8,self:4,joy:3},thoughts:{parents:'像怕再被抱错。'},result:'她把你抱紧，像怕再被抱错一次。'}
+    ]},
+    {id:'fighter',title:'你攥着拳头出来，谁碰你你就踢谁。',text:'护士说没见过这么有脾气的新生儿。父亲在门外听见，立刻说：这脾气随我。',when:function(s){return s.attrs.spirit>=68;},weight:1.2,dm:['出生即硬核','这脾气随谁','拳头攥得很紧','人类幼崽加载中'],choices:[
+      {label:'又凶又稳地哭',hint:'把脾气用在第一声',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'这脾气随我。'},result:'你哭得又凶又稳。父亲在门外说：这脾气随我。'},
+      {label:'攥住就不松',hint:'拳头比哭声先到',effects:{parents:8,self:4,joy:3},thoughts:{parents:'什么都能熬过去。'},result:'你的手指扣得很紧。她低头看你，忽然觉得什么都能熬过去。'},
+      {label:'不哭不闹，只攥着拳',hint:'沉默版下马威',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'真沉得住气。'},result:'你不哭不闹，只是攥着拳。护士说这孩子真沉得住气。'}
+    ]},
+    {id:'boyborn',title:'产房外第一句问的是：男孩女孩？',text:'听说是男孩，有人当场笑出了声，拍了拍父亲的肩。那句话你听不懂，却已经落在了你的名字上。',when:function(s){return s.gender==='男';},weight:1.5,dm:['是男孩就好','家里有后了','第一声恭喜','人类幼崽加载中'],choices:[
+      {label:'给这份期待一个下马威',hint:'先哭为敬',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'嗓门真大，好养。'},result:'爷爷在门外说：好，咱们家有后了。你哭得更响了。'},
+      {label:'稳得像早就知道剧本',hint:'不急着表态',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'这孩子稳。'},result:'有人轻声说：怎么不哭？护士说：这孩子稳。'},
+      {label:'先抓住眼前的人',hint:'比起称呼，先认得手',effects:{parents:8,self:4,joy:3},thoughts:{parents:'她把你抱紧了。'},result:'她把你抱紧了一点，没接那句话。'}
+    ]},
+    {id:'girlborn',title:'产房外第一句问的是：男孩女孩？',text:'听说是女孩，有人愣了一下，才说：也好。那半秒的停顿，你后来听了很多很多遍。',when:function(s){return s.gender==='女';},weight:1.5,dm:['是女孩，也好','那半秒停顿','恭喜恭喜','人类幼崽加载中'],choices:[
+      {label:'把那半秒盖过去',hint:'用哭声填平停顿',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'这嗓门，倒是不输。'},result:'你的哭声把那句也好盖了过去。'},
+      {label:'好像已经听懂了',hint:'安静地看灯',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'怎么不吭声。'},result:'你睁着眼看灯，像已经听懂了那半秒的停顿。'},
+      {label:'替她接住那半秒',hint:'先握住她的手',effects:{parents:8,self:4,joy:3},thoughts:{parents:'她握得很紧。'},result:'她握紧你的手，像替你接住了那半秒。'}
+    ]}
+  ];
+
+  function pickOpening(){
+    var pool=OPENINGS.filter(function(o){return !o.when||o.when(S);});
+    var total=0;
+    pool.forEach(function(o){total+=evWeight(o);});
+    var r=rnd()*total,acc=0;
+    for(var i=0;i<pool.length;i++){
+      acc+=evWeight(pool[i]);
+      if(r<=acc)return pool[i];
+    }
+    return pool[pool.length-1]||OPENINGS[0];
+  }
+
+  var STAGES = [
+    {name:'襁褓',age:0,sub:'你还不识字，但已经开始被人打量',events:[
+      {title:'你降生了，第一声哭惊动了整层楼。',resolve:function(){return S.opening||OPENINGS[0];},choices:[
+        {label:'哭得理直气壮',hint:'肺活量就是你最初的权力',effects:{health:3,joy:2,parents:-3,self:2},thoughts:{parents:'这嗓门，将来能干大事——如果能睡着的话。'},result:'整层楼都记住了你。父母轮流抱着你走到天亮。'},
+        {label:'安静得让人心慌',hint:'乖，有时是一种早期策略',effects:{parents:5,health:-2,self:-3},thoughts:{parents:'乖得有点过头了。'},result:'他们夸你懂事，语气里却掺着一点不安。'},
+        {label:'抓住母亲的手不放',hint:'五根手指，第一份执念',effects:{parents:8,self:4,joy:3},thoughts:{parents:'手劲真大，像是要抓住什么。'},result:'她没抽回手。那一刻，你们之间有了默契。'}
+      ]},
+      {id:'nicu',pool:true,title:'你在保温箱里多待了三天。',text:'护士说你体重偏轻，得观察。父母隔着玻璃看你，手贴在玻璃上，像贴在你的背上。',when:function(s){return s.attrs.body<45;},weight:function(s){return 1+(50-s.attrs.body)/12;},choices:[
+        {label:'拼命踢腿，闹腾到出院',hint:'体魄虽弱，脾气不小',effects:{health:4,parents:5,self:3},thoughts:{parents:'这小家伙倔得很。'},result:'出院那天你哭得最大声。父母在走廊里同时松了肩。'},
+        {label:'安静地睡着，让大人着急',hint:'沉默也是存在感',effects:{parents:7,health:-2,self:-2},thoughts:{parents:'太安静了，有点怕。'},result:'他们轮流守着，谁也没睡好。你醒来时，世界已经换了灯光。'}
+      ]},
+      {id:'fullmoon',pool:true,title:'满月宴上，亲戚抢着抱你。',text:'一屋子人排着队，谁都想第一个逗你笑。有人塞红包，有人对着手机直播。',when:function(s){return s.attrs.family>=55||s.attrs.looks>=58;},weight:function(s){return 1+(s.attrs.family+s.attrs.looks-100)/40;},choices:[
+        {label:'谁抱都笑',hint:'社交天赋初显',effects:{strangers:8,parents:5,joy:4},thoughts:{strangers:'这娃真会。'},result:'全场都在夸你。那天你成了家族群置顶的表情包。'},
+        {label:'认生，只找妈妈',hint:'把偏爱写在脸上',effects:{parents:9,strangers:-4,self:2},thoughts:{parents:'还是认我。'},result:'亲戚们笑着退开。她抱紧你，觉得这一抱值了。'}
+      ]},
+      {id:'sensitive',pool:true,title:'你对声音异常敏感，一点动静就醒。',text:'楼上冲马桶、门外电动车、风吹铁皮——你全都记在夜里。',when:function(s){return s.attrs.mind>=58;},weight:function(s){return 1+(s.attrs.mind-50)/20;},choices:[
+        {label:'哭，把整栋楼叫醒',hint:'大气敏锐度拉满',effects:{parents:-4,self:4,health:-2},thoughts:{parents:'这觉是没法睡了。'},result:'你听见了自己的回声。世界比你预想的吵。'},
+        {label:'睁眼盯着天花板',hint:'凌晨三点的哲学家',effects:{self:6,joy:-3,teacher:2},thoughts:{self:'原来夜晚这么长。'},result:'你没哭，只是看着。多年以后你还记得那盏夜灯。'}
+      ]},
+      {id:'childill',pool:true,title:'你发了一场高烧，吃药也不退。',text:'母亲整夜用毛巾擦你的额头。天亮时她抱着你往医院跑，你烧得只记得她的肩膀很硌。',when:function(s){return s.attrs.body<55;},weight:function(s){return 1+(58-s.attrs.body)/15;},choices:[
+        {label:'熬过去了，但身子弱了',hint:'身体记了这笔账',flags:{ill:true},effects:{health:-12,parents:6,self:2},thoughts:{parents:'吓死我了。'},result:'退烧那天，窗外阳光很好。母亲坐在床边，一夜之间像老了三岁。'},
+        {label:'住了半个月院',hint:'把病治到底',flags:{ill:true},effects:{health:-6,wealth:-6,parents:4,joy:-3},thoughts:{parents:'好在没事。'},result:'病房里全是消毒水味。你学会了一个人安静地玩，也学会了听走廊里的脚步声。'}
+      ]}
+    ]},
+    {name:'童年',age:4,sub:'规矩开始有了形状',events:[
+      {id:'boycry',pool:true,genderOnly:true,title:'你摔了一跤，膝盖破了。大人说：男子汉不许哭。',text:'血珠渗出来，你抬头看他们。他们等着你自己把眼泪收回去。',when:function(s){return s.gender==='男';},weight:1.6,choices:[
+        {label:'忍着，不哭',hint:'把疼存起来',effects:{self:6,parents:4,health:-2,joy:-4},thoughts:{parents:'这孩子硬气。'},result:'你咬着牙站起来。他们笑了，你却记了很久。'},
+        {label:'哭出来，哭完再玩',hint:'疼就是疼',effects:{joy:4,parents:-4,self:2},thoughts:{parents:'哭吧，哭完就好了。'},result:'哭声停了，你抹把脸又跑开。膝盖上的伤比心里的轻。'},
+        {label:'反问：那你是男子汉吗',hint:'规则也可以被提问',effects:{self:5,peers:6,parents:-8},thoughts:{peers:'他真敢说。'},result:'大人们愣住，旁边的小孩笑出了声。那天你第一次发现，话能伤人也能开路。'}
+      ]},
+      {id:'girlquiet',pool:true,genderOnly:true,title:'亲戚摸着你的头说：女孩子要文静一点。',text:'你正趴在门槛上剥虫子。手停了，一屋子人都看着你。',when:function(s){return s.gender==='女';},weight:1.6,choices:[
+        {label:'照做，安静坐着',hint:'先学会收起来',effects:{parents:5,self:-5,joy:-2},thoughts:{parents:'这才对。'},result:'你把手藏进袖子，坐了一下午。夸奖很多，你一句都没记住。'},
+        {label:'偏要爬树给他们看',hint:'文静不是唯一选项',effects:{self:6,peers:4,parents:-6,health:-3},thoughts:{peers:'她厉害。'},result:'你爬到树杈上，底下有人笑有人摇头。风很大，你一点也不怕。'},
+        {label:'问一句：为什么？',hint:'把规矩翻过来看',effects:{self:5,teacher:2,parents:-3},thoughts:{self:'我想知道原因。'},result:'没人答得上来。你第一次发现，有些规矩没有理由，只有语气。'}
+      ]},
+      {title:'邻居孩子抢了你的玩具，你怎么办？',text:'沙坑边上，几个大人假装没看见。你的玩具在别人手里，眼泪在眼眶里打转，而世界正等着看你第一步怎么走。',choices:[
+        {label:'抢回来，哪怕打一架',hint:'边界是靠冲突画出来的',effects:{peers:2,parents:-4,self:5,health:-3},thoughts:{peers:'这人不好惹。',parents:'怎么又跟人打架？'},result:'你赢了，也挂了彩。没人记得玩具叫什么，只记得你没让。'},
+        {label:'告状，找大人',hint:'规则的执行者永远在场',effects:{parents:3,peers:-6,self:-2},thoughts:{peers:'告状精。'},result:'玩具回来了，同伴的目光却没回来。'},
+        {label:'让给他，反正不值钱',hint:'懂事是一种早期牺牲',effects:{parents:5,peers:4,self:-5,joy:-2},thoughts:{parents:'懂事得让人心疼。',self:'我其实也想要。'},result:'大人笑了。你记住了那种把话咽下去的味道。'}
+      ]},
+      {id:'exam',pool:true,title:'第一张考卷发下来，分数不太好。',text:'红笔的字迹比你的字还用力。老师说家长要签字，你把卷子折了两折，塞进书包最里层。',choices:[
+        {label:'偷偷改分数',hint:'运气好就能过关',roll:{chance:function(s){return 0.32+(s.attrs.luck-50)/250;},success:{effects:{parents:6,self:-5},thoughts:{parents:'进步这么大？'},result:'签名顺利到手。你学会了第一门看不见的功课。'},fail:{effects:{parents:-12,teacher:-10,self:-8},thoughts:{parents:'你居然骗我？',teacher:'不是成绩问题，是人的问题。'},result:'被当场识破。那晚家里的灯亮到很晚。'}},result:'你拿起笔，心跳得比写字还快。'},
+        {label:'老实拿回去挨骂',hint:'诚实不一定舒服，但很稳',effects:{parents:-2,teacher:4,self:3},thoughts:{teacher:'至少诚实。'},result:'骂声不小，但没有更坏的事发生。你松了口气。'},
+        {label:'把卷子折成纸飞机',hint:'飞得比分数远',effects:{teacher:-8,peers:6,joy:6,parents:-6},thoughts:{peers:'这人有点意思。'},result:'纸飞机撞在黑板边缘。有人笑了，老师没笑。'}
+      ]},
+      {id:'teardown',pool:true,title:'你迷上了拆家电。',text:'收音机、电风扇、遥控器，凡是能拧开螺丝的都难逃一劫。客厅里堆着零件和轴承。',when:function(s){return s.attrs.mind>=55;},weight:function(s){return 1+(s.attrs.mind-50)/18;},choices:[
+        {label:'装回去，哪怕多出零件',hint:'工程师的第一次失败',effects:{self:6,parents:-4,joy:5},thoughts:{parents:'家里又少了一台。'},result:'装好的风扇转了两圈就停了。你却觉得自己造出了什么。'},
+        {label:'坦白：我拆的',hint:'把好奇心摆在桌上',effects:{parents:3,self:4,joy:-2},thoughts:{parents:'至少没撒谎。'},result:'父亲看着零件笑了，没骂你。他小时候也拆过。'}
+      ]},
+      {id:'glasses',pool:true,title:'邻居夸你长得像明星，还把你抱上台阶拍照。',text:'那张照片后来贴在杂货店玻璃上，路过的人都认得出你。',when:function(s){return s.attrs.looks>=60;},weight:function(s){return 1+(s.attrs.looks-50)/10;},choices:[
+        {label:'摆个酷姿势',hint:'镜头感是种原始资本',effects:{strangers:8,joy:5,self:2},thoughts:{strangers:'这小孩上镜。'},result:'你歪头、眯眼，像模像样。那张照片被存了很多年。'},
+        {label:'捂脸躲开',hint:'害羞也是边界',effects:{self:4,strangers:2,peers:-2},thoughts:{self:'别看了。'},result:'你从指缝里偷看他们笑。那一刻你发现被看也能很好玩。'}
+      ]}
+    ]},
+    {name:'上学',age:12,sub:'分数、规矩和说不出口的心事',events:[
+      {id:'boytalk',pool:true,genderOnly:true,title:'课间，男生圈里谁先谈恋爱谁才算本事。',text:'有人吹得天花乱坠，你站在边上，不知道该跟着笑还是该走开。',when:function(s){return s.gender==='男';},weight:1.6,choices:[
+        {label:'跟着吹，装作什么都懂',hint:'合群有时候很贵',effects:{peers:6,self:-4,joy:2},thoughts:{peers:'他懂挺多。'},result:'你讲了一个编来的故事。他们笑得很响，你笑得有点空。'},
+        {label:'老实说：我还没遇到',hint:'不演也是一种立场',effects:{self:4,peers:-3,joy:2},thoughts:{self:'没什么好装的。'},result:'有人起哄，有人拍了拍你的肩。你发现诚实没那么难。'},
+        {label:'翻墙出去真的谈一场',hint:'把传闻变成经历',effects:{joy:6,parents:-8,health:-3,peers:5},thoughts:{parents:'又闯祸。'},result:'你真的去了。后来这件事被传得比事实夸张，只有你知道那天其实很普通。'}
+      ]},
+      {id:'girlmath',pool:true,genderOnly:true,title:'班主任说：女孩子数学到这个分数就够了。',text:'卷子发下来，你的分数比前桌男生高。老师看了一眼，说得很快，像在说一句常识。',when:function(s){return s.gender==='女';},weight:1.7,choices:[
+        {label:'不服，冲进竞赛班',hint:'把那句话当燃料',effects:{self:8,teacher:4,society:3},thoughts:{teacher:'这股劲头难得。'},result:'第一次竞赛你没赢。第二次，你坐到了最前面。'},
+        {label:'认了，把精力放别的科目',hint:'省下来的力气也是力气',effects:{self:-4,joy:3,teacher:-2},thoughts:{self:'也许我真的不行。'},result:'你把所有卷子收进抽屉。多年后翻到，发现分数其实不低。'},
+        {label:'用成绩把这句话堵回去',hint:'不吵，直接交卷',effects:{self:6,teacher:6,peers:3},thoughts:{peers:'她真行。'},result:'下一次考试，你考了第一。老师再没说过那句话。'}
+      ]},
+      {id:'note',pool:true,title:'你被老师抓到传纸条。',text:'纸条在半空中被截住。全班齐刷刷回头，你感觉自己被十一双眼睛同时按住。',choices:[
+        {label:'当场认错',hint:'承担是最省事的剧本',effects:{teacher:5,peers:-2,self:3},thoughts:{teacher:'态度不错。'},result:'老师点点头，事就过去了。同学低头继续写字。'},
+        {label:'死不承认',hint:'纸上的字比你的脸更清白',effects:{teacher:-8,peers:6,self:1},thoughts:{peers:'硬气。',teacher:'跟我犟？'},result:'你守住了什么，也丢掉了什么。'},
+        {label:'把纸条内容念出来',hint:'自爆式幽默',effects:{teacher:-3,peers:8,joy:5,self:-2},thoughts:{peers:'太敢了。'},result:'全班笑翻。老师罚你站了一节课，但你赢了那阵笑声。'}
+      ]},
+      {title:'课本空白处，你写满了"想开摆但先写作业"。',text:'同桌凑过来看了一眼，笑出声。前排回头，后排也在憋笑。讲台上的老师慢慢抬起头。',dm:['精神状态遥遥领先','这字比我人生整齐','开摆失败','已截图'],choices:[
+        {label:'举起课本展示',hint:'把内心戏公开处刑',effects:{peers:8,teacher:-5,joy:6,self:3},thoughts:{peers:'这人太会了。'},result:'全班笑到拍桌。老师让你下课去办公室，但那天你过得比任何一天都像自己。'},
+        {label:'赶紧擦掉',hint:'求生欲XP',effects:{teacher:4,peers:-2,self:-3},thoughts:{teacher:'知道怕就行。'},result:'橡皮屑落了一地。你低头擦，嘴角却没忍住。'},
+        {label:'写得更狠一点',hint:'发疯文学入门',effects:{peers:5,teacher:-8,joy:8,self:-2},thoughts:{peers:'疯得很有感染力。'},result:'你又添了一行"来世不当人类"。同桌笑到肚子疼，老师已经开始走过来。'}
+      ]},
+      {title:'高考结束，志愿表摊在桌上。',text:'父母坐在对面，亲戚在群里发"选这个才稳"。窗外是漫长的夏天，而你要给出一个形状。',choices:[
+        {label:'报热门专业，好找工作',hint:'把安全感写在第一行',effects:{society:6,parents:6,self:-6,meaning:-4},thoughts:{society:'标准答案。'},result:'你在那一行写下名字，听见父母轻轻舒了口气。'},
+        {label:'报真正喜欢的',hint:'风险自负',effects:{self:8,parents:-5,society:-2,meaning:7},thoughts:{self:'这次是我自己选的。'},result:'表格交上去那一刻，你既兴奋又发虚。'},
+        {label:'听父母的',hint:'把笔交给别人',effects:{parents:10,self:-10,meaning:-6},thoughts:{parents:'这才对。'},result:'他们很满意。你看了一眼那行字，觉得陌生。'},
+        {label:'不上了，直接走',hint:'把夏天过成悬崖',when:function(s){return s.attrs.spirit>=45;},effects:{society:-12,parents:-15,self:6,peers:5,wealth:-5},thoughts:{peers:'他真敢。',parents:'你疯了吗？'},result:'你把表格留在桌上，书包背在肩上。门关得很轻，声音却很响。'}
+      ]},
+      {title:'毕业前夜，有人跟你表白。',text:'操场看台只剩你们两个。远处有人在唱歌，晚风把那句话吹得不太完整，但你听清了。',choices:[
+        {label:'答应',hint:'先接住这一刻',effects:{lover:12,joy:8,teacher:-3},thoughts:{lover:'他说好了。'},result:'你们并排坐着，谁也没再说话。那晚的路灯显得格外长。'},
+        {label:'拒绝，先往前走',hint:'把心动排到队尾',effects:{lover:-4,self:6,joy:-2},thoughts:{self:'我不是不想，是不敢。'},result:'对方点点头，像早有预料。你转身时，步子比来时快。'},
+        {label:'暧昧着不表态',hint:'不拒绝，也不负责',effects:{lover:2,self:-4,peers:3},thoughts:{lover:'到底什么意思？'},result:'夜色帮你们把话说得含糊。含糊有时最省力，也最贵。'}
+      ]},
+      {id:'sports',pool:true,title:'运动会报名表传到你手上。',text:'班长在教室里举着表喊："还差一个三千米。"全班都在低头做题，只有几个人的目光飘向你。',when:function(s){return s.attrs.body>=55;},weight:function(s){return 1+(s.attrs.body-50)/12;},choices:[
+        {label:'报了，跑完全程',hint:'体魄就是底气',effects:{health:-5,peers:9,self:6,joy:4},thoughts:{peers:'他真跑完了。'},result:'最后一百米你在喘，但耳边全是加油声。冲线时你笑了。'},
+        {label:'报个跳远，省点力气',hint:'聪明人挑赛道',effects:{health:2,peers:5,self:3},thoughts:{peers:'也行。'},result:'你跳了三次，成绩一般。但那天不用坐在教室里，已经够了。'}
+      ]},
+      {id:'bullied',pool:true,title:'几个同学把你的书包藏进了器材室。',text:'他们说是玩笑。你站在门口，听见里面有人在笑，笑得很用力。',when:function(s){return s.attrs.looks<42||s.attrs.spirit<42;},weight:function(s){return 1+(90-s.attrs.looks-s.attrs.spirit)/30;},choices:[
+        {label:'自己去找，不叫大人',hint:'把这件事扛下来',effects:{self:5,peers:-3,health:-3},thoughts:{self:'我能处理。'},result:'你在器材室找到书包，拉链上多了道划痕。你没说。'},
+        {label:'告诉老师',hint:'求助不是丢脸',effects:{teacher:7,peers:-6,self:2},thoughts:{teacher:'我知道了。'},result:'书包被送回来，那几个人被叫去谈话。你松了口气，也少了几个朋友。'}
+      ]},
+      {id:'schoolpaper',pool:true,title:'你偷偷给校刊投了一篇稿。',text:'用的是笔名。印刷出来那天，你在报栏前站了很久，没告诉任何人。',when:function(s){return s.attrs.mind>=60;},weight:function(s){return 1+(s.attrs.mind-50)/14;},choices:[
+        {label:'署名公开，认领它',hint:'把隐藏的自己亮出来',effects:{self:9,peers:5,society:3},thoughts:{self:'是我写的。'},result:'有人跑到班里问你是不是作者。你点头，耳朵却红了。'},
+        {label:'继续用笔名',hint:'留一个秘密出口',effects:{self:5,joy:4,peers:2},thoughts:{self:'他们不知道也挺好。'},result:'那本校刊被你夹在课本里，翻了很多遍。'}
+      ]},
+      {id:'studyabroad',pool:true,title:'中介说：出去读一年书，回来就不一样了。',text:'宣传册上的草坪绿得不真实。父母算了算费用，又看了看你的成绩单。',when:function(s){return s.attrs.family>=55||s.attrs.mind>=62;},weight:1.4,choices:[
+        {label:'出去，看看另一种活法',hint:'把年轻当签证',flags:{abroad:true,traveled:true},effects:{wealth:-18,self:10,society:6,joy:6,parents:-4},thoughts:{parents:'那么远。'},result:'你在异国学会了做饭，也学会了想家。回国那天，你带回来的不只是学历。'},
+        {label:'留在原地，把书读好',hint:'世界不会跑掉',effects:{wealth:3,self:-2,teacher:4},thoughts:{self:'以后还有机会。'},result:'宣传册被塞进抽屉。多年后你在别的城市出差，想起那片绿得不真实的草坪。'}
+      ]}
+    ]},
+    {name:'工作',age:19,sub:'工牌、绩效和慢慢缩小的睡眠',events:[
+      {id:'girlinterview',pool:true,genderOnly:true,title:'面试官问：你打算什么时候结婚生子？',text:'问题跟岗位无关。他问得很自然，像在核对一张默认表格。',when:function(s){return s.gender==='女';},weight:1.8,choices:[
+        {label:'正面回答：不影响工作',hint:'把答案写死',effects:{self:6,society:3,boss:2},thoughts:{boss:'挺干脆。'},result:'面试官点点头，没再追问。你拿到 offer，也记住了那个问题。'},
+        {label:'反问：这是面试问题吗',hint:'把边界摆到桌上',effects:{self:8,boss:-6,society:3},thoughts:{society:'她敢问。'},result:'会议室安静了两秒。那两秒比你后来加过的所有班都长。'},
+        {label:'含糊过去，先把 offer 拿到',hint:'先活下来再说',effects:{self:-4,wealth:3,boss:2},thoughts:{self:'先拿到手。'},result:'你笑了一下，把话题带回岗位。入职那天，你才想起自己答了什么。'}
+      ]},
+      {id:'boyovertime',pool:true,genderOnly:true,title:'领导说：年轻人多加班，房子车子都要靠自己挣。',text:'他把这句话说得像祝福。办公室里没人接话，键盘声反而更密了。',when:function(s){return s.gender==='男';},weight:1.7,choices:[
+        {label:'接下所有活',hint:'把未来押在今晚',effects:{wealth:6,health:-8,boss:6},thoughts:{boss:'这小伙子能扛。'},result:'你做完所有加急件。凌晨的地铁上，你觉得自己在往前走。'},
+        {label:'问一句加班费怎么算',hint:'把话落到钱上',effects:{self:5,boss:-4,wealth:2},thoughts:{self:'总得算清楚。'},result:'领导笑了笑，说了句"以后不会亏待你"。你知道这句不值钱。'},
+        {label:'准点走，周末属于自己',hint:'不把命全交出去',effects:{joy:6,boss:-6,health:4},thoughts:{self:'我还有别的生活。'},result:'你关掉电脑，走出楼门。天还没黑，你忽然觉得这天很长。'}
+      ]},
+      {title:'第一份工作，你选哪条路？',text:'招聘软件刷到凌晨三点。三条路摆在一起：一条亮着灯，一条准点下班，一条像悬崖边的野路。',choices:[
+        {label:'大厂，发光发热到凌晨',hint:'用健康换简历',flags:{bigtech:true},effects:{wealth:10,health:-10,boss:8,colleagues:-3,society:5},thoughts:{boss:'能扛，好用。',colleagues:'卷王来了。'},result:'工牌挂在胸前，凌晨的地铁里全是同一种疲惫。'},
+        {label:'小公司，准点下班',hint:'把夜晚留给自己',flags:{smallco:true},effects:{wealth:-2,health:6,joy:8,boss:-3,colleagues:4},thoughts:{colleagues:'这人挺正常。'},result:'工资不高，但你重新学会了在天黑时回家。'},
+        {label:'考编，稳字当头',hint:'把不确定性交给制度',effects:{wealth:2,parents:8,society:4,self:-5,meaning:-3},thoughts:{parents:'这才叫正事。'},result:'亲戚群里发了红包。你看着天花板，突然有点安静。'},
+        {label:'创业，赌一把',hint:'运气会参与投票',flags:{startup:true},roll:{chance:function(s){return 0.18+(s.attrs.luck-50)/220;},success:{effects:{wealth:25,society:12,boss:5,self:10},thoughts:{society:'年轻人的样子。'},result:'第一年居然活下来了。你开始相信命运偏爱莽撞的人。'},fail:{effects:{wealth:-15,health:-8,society:-8,self:-8},thoughts:{society:'又一个。'},result:'钱烧完的那天，办公室的灯先灭了。你学会了新的词：现金流。'}},result:'你把辞职信发给了主管，然后关掉手机。'}
+      ]},
+      {id:'promotion',pool:true,title:'一个升职名额，只有一个人能上。',text:'会议上，你讲的那套方案被同事先说了一遍。领导看向你，等你接话。',choices:[
+        {label:'把功劳说成自己的',hint:'赢面大，代价也不小',roll:{chance:function(s){return 0.55+(s.attrs.mind-50)/300;},success:{effects:{boss:12,wealth:8,colleagues:-18,self:-8},thoughts:{boss:'有野心，我喜欢。',colleagues:'原来是这种人。'},result:'你升了职。从那天起，午饭没人叫你。'},fail:{effects:{boss:-10,colleagues:-20,self:-12},thoughts:{boss:'格局不行。',colleagues:'全场都看见了。'},result:'没人信你。会议室里那几秒，比任何绩效都长。'}},result:'你清了清嗓子，决定开口。'},
+        {label:'主动让出去',hint:'把人情存进银行',effects:{boss:-2,colleagues:12,self:4,wealth:-3},thoughts:{colleagues:'够意思。'},result:'同事在群里@你说了谢谢。领导没说话，但记住了。'},
+        {label:'当面摊牌要公平',hint:'把桌子掀开一条缝',effects:{boss:-6,colleagues:6,self:8},thoughts:{boss:'不好管。',self:'我说了真话。'},result:'会议室安静了三秒。你没赢，但也没吞下去。'}
+      ]},
+      {title:'凌晨一点，工作群发来两个字："在吗"',text:'手机亮起来那一刻，你有两种预感：要么是好事，要么是通宵。经验告诉你，通常是后者。',dm:['在吗=有活','已读不回保命','收到，马上改','第8版来了'],choices:[
+        {label:'秒回"在"',hint:'敬业人设不倒',effects:{boss:8,health:-6,wealth:3,colleagues:-2},thoughts:{boss:'随时在线，好使。'},result:'对面立刻甩来三个文件。你坐在床边，打开了电脑。'},
+        {label:'装睡，明早再说',hint:'把边界感设成免打扰',effects:{health:5,boss:-5,joy:4,self:5},thoughts:{boss:'这人不太好用。',self:'我终于没秒回。'},result:'你把手机扣过去。那一夜睡得并不踏实，但你是自己的。'},
+        {label:'回一个"在"，然后沉默',hint:'薛定谔的在线',effects:{boss:-2,colleagues:4,joy:3,self:2},thoughts:{boss:'什么意思？'},result:'对方发了问号，又发了一个。你盯着屏幕，觉得自己赢了一小局。'}
+      ]},
+      {id:'cuihun',pool:true,title:'过年回家，亲戚开始催婚。',text:'饭桌上，七大姑八大姨同时放下筷子。你意识到，这顿饭的主菜其实是你。',choices:[
+        {label:'带个对象回去（租的也算）',hint:'先让饭桌安静',effects:{parents:10,strangers:6,self:-8,joy:-4},thoughts:{parents:'总算带回来了。'},result:'亲戚们满意地夹菜。你和小剧场的人对视一眼，谁都没笑。'},
+        {label:'认真说：我不急',hint:'把节奏拿回自己手里',effects:{parents:-4,self:7,society:-2},thoughts:{self:'我的事我自己排期。'},result:'饭桌静了一下。有人打圆场，话题终于挪开了。'},
+        {label:'摔门回房间',hint:'情绪比道理先到',effects:{parents:-9,self:2,joy:-5},thoughts:{parents:'脾气真大。'},result:'门关上后，客厅的声音低了下去。你盯着天花板，听见自己的呼吸。'}
+      ]},
+      {id:'headhunter',pool:true,title:'猎头给你发来一封措辞很客气的信。',text:'薪资翻倍，城市陌生，落地窗口只有三天。你把它读了两遍。',when:function(s){return s.attrs.mind>=60||s.attrs.looks>=62;},weight:function(s){return 1+(s.attrs.mind+s.attrs.looks-110)/30;},choices:[
+        {label:'去聊聊，不亏',hint:'把可能性摆上桌',effects:{society:5,self:4,boss:-3},thoughts:{boss:'心思活了。'},result:'你请了半天假，坐在咖啡馆里讲了两小时。回来时工牌还是那张工牌。'},
+        {label:'删掉邮件，继续干活',hint:'稳定也是一种选择',effects:{wealth:2,self:-3,health:2},thoughts:{self:'不是每次机会都叫机会。'},result:'你关掉邮箱，继续改第 9 版方案。心里那点痒，过会儿就没了。'}
+      ]},
+      {id:'projectcut',pool:true,title:'做了半年的项目，突然被砍。',text:'会上只用了三十秒。你的名字还在邮件抄送里，但那件事已经不存在了。',when:function(s){return s.attrs.luck<50;},weight:function(s){return 1+(50-s.attrs.luck)/15;},choices:[
+        {label:'当场问为什么',hint:'要一个解释',effects:{boss:-6,self:6,colleagues:4},thoughts:{boss:'这人不好糊弄。'},result:'领导说了几句官话。你没得到答案，但得到了尊重。'},
+        {label:'收拾东西，准备下一轮',hint:'不把情绪写进群聊',effects:{health:3,joy:-4,self:3},thoughts:{self:'又不是第一次。'},result:'你把文件夹拖进归档，命名"已结束"。那一栏已经很长了。'}
+      ]},
+      {id:'deskmate',pool:true,title:'工位对面来了个新同事，午饭总喊你。',text:'不暧昧，也不只是客气。两个人一起吃饭，日子显得没那么硬。',weight:1,choices:[
+        {label:'一起吃，聊点没用的',hint:'搭子比对象稳',effects:{colleagues:8,joy:6,health:2},thoughts:{colleagues:'这人不错。'},result:'你们聊剧、聊房东、聊中午那家难吃的面。工位忽然有了点温度。'},
+        {label:'礼貌拒绝，戴耳机吃饭',hint:'把边界留在工位',effects:{colleagues:-3,self:3,joy:-3},thoughts:{colleagues:'有点冷。'},result:'你听着播客吃完饭。窗外阳光很好，你却觉得工位更安静了。'}
+      ]},
+      {id:'carloan',pool:true,title:'4S 店销售说：贷款买车月供只要三千八。',text:'你算了算存款，又看了眼通勤两小时的地铁。销售递上一支笔，说"早买早享受"。',when:function(s){return s.stats.wealth>=28;},weight:function(s){return 1+(s.stats.wealth-30)/20;},choices:[
+        {label:'贷款买，早买早享受',hint:'把未来抵押给今天',flags:{carowner:true,debt:true},effects:{wealth:-16,joy:9,society:5,health:-2,self:-3},thoughts:{society:'有车了。',self:'月供三千八。'},result:'你把车开回家那晚，绕了三圈才舍得停。第一个月账单来时，笑容还撑得住。'},
+        {label:'买辆二手的，先上路',hint:'务实派的选择',flags:{carowner:true},effects:{wealth:-8,joy:5,society:2},thoughts:{strangers:'挺务实。'},result:'车龄八年，空调不太灵。但它是你的，周末能装下整个夏天。'},
+        {label:'不买，继续挤地铁',hint:'不被消费主义拿捏',effects:{wealth:3,health:2,self:4,joy:-3},thoughts:{self:'我不需要四个轮子证明自己。'},result:'你在地铁上刷到提车视频，点了个赞，没评论。'}
+      ]},
+      {id:'astock',pool:true,title:'同事在群里发了一张A股账户截图。',text:'绿色的数字里夹着一根红色，他说那是"牛回速归"。你下载了App，注册只要三分钟。',when:function(s){return s.attrs.mind>=48;},weight:2.2,choices:[
+        {label:'追进去，重仓一把',hint:'赌一把大的',flags:{investorA:true},roll:{chance:function(s){return 0.28+(s.attrs.luck-50)/250;},success:{effects:{wealth:18,joy:8,self:5},thoughts:{self:'我是天才。'},result:'连涨五天。你把截图发了群里，配文"格局打开"。'},fail:{effects:{wealth:-20,joy:-10,self:-8,health:-4},thoughts:{self:'再等等就回本。'},result:'第三天就绿了。你告诉自己长线投资，然后每天看八次。'}},result:'你按下买入，心跳比看体检报告还快。'},
+        {label:'只买一点，当交学费',hint:'亏了算知识付费',flags:{investorA:true},effects:{wealth:-3,self:3,joy:1},thoughts:{self:'亏了就当知识付费。'},result:'你买了两手。它跌了，但你真的学到了：别在群里跟单。'},
+        {label:'不碰，看他们演',hint:'旁观也是收益',effects:{self:4,wealth:2},thoughts:{self:'我不比别人聪明。'},result:'你继续干活。群里从"牛回"变成"救救孩子"，只用了两天。'}
+      ]},
+      {id:'crypto',pool:true,title:'朋友半夜发来一句：这波币不上车就晚了。',text:'群里全是翻倍截图。你看了眼词典：去中心化、共识、梭哈。三分钟后你懂了一半。',when:function(s){return s.attrs.spirit>=52||s.attrs.mind>=58;},weight:function(s){return 1+(s.attrs.spirit-45)/20;},choices:[
+        {label:'梭哈，年轻人要敢赌',hint:'要么翻倍要么归零',flags:{crypto:true},roll:{chance:function(s){return 0.2+(s.attrs.luck-50)/200;},success:{effects:{wealth:28,joy:12,self:8,society:4},thoughts:{self:'财富自由指日可待。'},result:'一夜翻了三倍。你开始研究能不能辞职。'},fail:{effects:{wealth:-25,joy:-14,self:-12,health:-5},thoughts:{self:'只是波动。'},result:'第二天归零。你把App藏进文件夹深处，没卸载。'}},result:'你转了钱，盯着那个绿色数字，觉得自己在参与历史。'},
+        {label:'小仓位试试，就当买彩票',hint:'亏完就删',flags:{crypto:true},effects:{wealth:-5,joy:3,self:1},thoughts:{self:'亏完就删。'},result:'你投了五百。它涨到八百时你卖了，然后看着它涨到三千。'},
+        {label:'不碰，睡个好觉',hint:'觉比财报重要',effects:{health:5,self:4},thoughts:{self:'钱没了可以赚，觉没了补不回来。'},result:'你关掉手机。第二天群里没人提昨晚的翻倍了。'}
+      ]},
+      {id:'crash_work',pool:true,title:'雨天路口，一场车祸迎面而来：外卖车逆行冲过来了。',text:'你戴着耳机，手里还攥着没回的工作消息。刺耳的刹车声比任何闹钟都准。',when:function(s){return s.attrs.luck<58||s.attrs.body<55;},weight:function(s){return 1+(70-s.attrs.luck)/20;},choices:[
+        {label:'硬生生躲开，摔进绿化带',hint:'活着就是赢',flags:{crash:true},effects:{health:-12,wealth:-4,self:6,joy:-5},thoughts:{self:'活着就好。'},result:'膝盖青了一大片。你坐在路边，第一次觉得"活着"这两个字很具体。'},
+        {label:'被撞了，住院半个月',hint:'工作先放放',flags:{crash:true},effects:{health:-20,wealth:-10,boss:-6,joy:-8},thoughts:{boss:'工作先放放。'},result:'病房里你收到三条催稿消息。同事说"你好好养"，然后发了第四稿。'},
+        {label:'提前刹车，提前变道',hint:'我今天不想消失',flags:{crash:true},effects:{health:3,self:5},thoughts:{self:'我今天不想消失。'},result:'你躲过去了。红灯很长，你站在路口，看着雨停。'}
+      ]},
+      {title:'招聘软件上有人开价：月薪三万，包吃住，出境就能上岗。',text:'对方头像是一辆跑车，说话很客气，只问你什么时候能出发。你把截图发给朋友，朋友回了一句：这地方怎么听着不太对。',when:function(s){return s.fateRoll<0.45&&!s.flags.myanmar&&!s.flags.myanmarReturn;},dm:['月薪三万你敢信吗','已读不回是最好的回复','出境上岗包吃住','这钱赚得有命花吗'],choices:[
+        {label:'交了押金，买机票过去',hint:'把命押在一句承诺上',flags:{myanmar:true,scam:true},effects:{wealth:-20,health:-12,joy:-18,self:-10,society:-8,parents:-10},thoughts:{parents:'你怎么不告而别。',self:'我以为是机会。'},result:'落地后，有人收走了你的护照和手机。园区大门在身后关上，你终于明白"包吃住"是什么意思。'},
+        {label:'先查了查，果断拉黑',hint:'天上不会掉馅饼',effects:{self:8,wealth:2,society:3},thoughts:{self:'我没有那么贪。'},result:'你搜到几条旧新闻，手指停在报警电话上，最终只是拉黑了对方。那天你睡得很踏实。'},
+        {label:'交了五千"保证金"就没再联系',hint:'钱没了，人还在',flags:{scam:true},effects:{wealth:-8,self:-5,joy:-4},thoughts:{self:'就当买个教训。'},result:'对方收钱后消失了。你盯着聊天框，庆幸自己没买那张机票。'}
+      ]},
+      {id:'workabroad',pool:true,title:'公司有个外派名额，去隔壁国家，补贴翻倍。',text:'同事都说这是镀金的好机会。你查了机票，又查了那边租房的价格，心里那台秤开始晃。',when:function(s){return s.attrs.mind>=52||s.attrs.luck>=58;},weight:1.4,choices:[
+        {label:'去，趁年轻多看看',hint:'把世界当办公室',flags:{abroad:true},effects:{wealth:8,self:8,joy:6,society:5,parents:-5},thoughts:{parents:'那么远。',self:'我想看看。'},result:'你第一次一个人在异国过生日。视频那头家人切了蛋糕，这边窗外在放陌生的烟花。'},
+        {label:'不去，先把眼前的路走稳',hint:'远方不等于答案',effects:{wealth:2,health:4,self:-2},thoughts:{self:'迟早会去的。'},result:'名额给了别人。你加班到深夜，偶尔还是会搜那座城市的机票。'}
+      ]}
+    ]},
+    {name:'婚恋',age:28,sub:'有人问你要不要同行，也有人问你为什么一个人',events:[
+      {id:'girlwedding',pool:true,genderOnly:true,title:'婚宴上有人问：嫁人之后还工作吗？',text:'问的人端着酒杯，语气很热络。桌上有人替你答了：当然以家里为重。',when:function(s){return s.gender==='女';},weight:1.8,choices:[
+        {label:'继续工作，这是我的事',hint:'不把答案交给别人',effects:{self:8,spouse:4,parents:-4},thoughts:{self:'我还有自己的名字。'},result:'你说完，桌上静了一秒。配偶看了你一眼，没说话，但记住了。'},
+        {label:'先顾家，以后再说',hint:'把选择往后放',effects:{self:-6,joy:3,spouse:2},thoughts:{self:'以后是哪一天呢。'},result:'大家都很满意。只有你知道，那句以后没有写日期。'},
+        {label:'把问题丢回去：你问过新郎吗',hint:'同一把尺子量两边',effects:{self:7,society:5,parents:-6,peers:4},thoughts:{peers:'说得好。'},result:'桌上有人笑，有人咳嗽。你端起杯子，把那句话留在了饭桌上。'}
+      ]},
+      {id:'boybrideprice',pool:true,genderOnly:true,title:'丈母娘问：彩礼和房子准备得怎么样了？',text:'茶几上摆着水果。她问得不凶，但每个字都有重量。你看了看身边的人。',when:function(s){return s.gender==='男';},weight:1.8,choices:[
+        {label:'硬撑：都安排好了',hint:'面子先撑住',effects:{wealth:-12,parents:3,self:-4},thoughts:{self:'先扛过去。'},result:'你点了头，转身去阳台抽了半包烟。数字后来还是补上了。'},
+        {label:'坦白：现在给不起',hint:'把底牌摊开',effects:{self:3,spouse:4,parents:-8},thoughts:{spouse:'至少他说了实话。'},result:'空气沉了一下。她没摔杯子，只是把水果盘往你这边推了推。'},
+        {label:'谈条件：一起扛',hint:'把两个人写进答案',effects:{self:6,spouse:8,wealth:-5},thoughts:{spouse:'我们一起。'},result:'你说了很久。她听完看了眼女儿，女儿点了点头。门没有关上。'}
+      ]},
+      {title:'有人认真问你：要不要共度一生？',text:'对方把日子摊开给你看：房子、猫、退休后的安排，还有一句"我想好了"。',when:function(s){return !s.flags.married&&!s.flags.divorced&&!s.flags.neverMarried;},choices:[
+        {label:'好，我们结婚',hint:'把两个人写进同一份表格',flags:{married:true},effects:{spouse:15,parents:10,joy:8,lover:5},thoughts:{spouse:'终于等到这句话。',parents:'好，好。'},result:'你们去领了证。照片上的两个人都有点紧张，但手握得很紧。'},
+        {label:'不，我选择不婚',hint:'这不是暂时，是决定',flags:{neverMarried:true},effects:{self:10,parents:-10,society:-8,lover:-6},thoughts:{self:'我不需要一张纸来证明。',society:'不婚？再说吧。'},result:'话说出口，空气沉了一秒。对方点点头，像终于听见了答案。'},
+        {label:'先恋爱，不领证',hint:'保留退出键',effects:{lover:10,self:4,parents:-5,society:-3},thoughts:{lover:'先这样也好。'},result:'你们继续生活在一起，只是那张表格始终空着。'},
+        {label:'将就一下，年纪到了',hint:'把人生交给截止日期',flags:{married:true},effects:{spouse:2,self:-12,joy:-6,parents:6},thoughts:{spouse:'我知道我是退而求其次。'},result:'酒席办得体面。敬酒时，你听见心里有个很小的声音被按了下去。'}
+      ]},
+      {title:'你一个人过了几年，日子倒也清净。',text:'周末的房间只有你的声音。有人替你遗憾，有人羡慕你自由，而你两种都当过。',when:function(s){return s.flags.neverMarried;},choices:[
+        {label:'养只猫，把它当家人',hint:'一个会踩奶的室友',flags:{cat:true},effects:{joy:8,child:3,self:4,strangers:2},thoughts:{self:'起码有人等我回家。'},result:'猫半夜踩过你的脸。你醒了，笑了一下。'},
+        {label:'把所有时间给事业',hint:'把空缺填满',effects:{wealth:10,health:-6,self:3,society:5},thoughts:{society:'挺拼的。'},result:'项目一个接一个。你很少空下来，也就很少想起来。'},
+        {label:'领养一个孩子',hint:'选择成为别人的家',flags:{adopted:true},effects:{child:15,society:4,self:8,wealth:-8},thoughts:{child:'他选择了我。'},result:'手续办完那天，家里多了双拖鞋。生活从此不再只属于你一个人。'},
+        {label:'开始怀疑当初的选择',hint:'夜里最诚实',effects:{self:-10,joy:-8,parents:4},thoughts:{self:'到底是我选的，还是我怕了？'},result:'你翻出旧照片，看了很久，又放回去。'}
+      ]},
+      {title:'婚礼散场，双方父母坐在一起。',text:'闹腾的人走了，桌上剩下凉掉的菜和两杯没喝完的茶。',when:function(s){return s.flags.married;},choices:[
+        {label:'郑重敬茶',hint:'把仪式做到底',effects:{parents:10,spouse:6,self:2},thoughts:{parents:'像样。'},result:'茶杯碰到一起，发出轻轻一声响。两位母亲都红了眼。'},
+        {label:'敷衍走流程',hint:'心里还差一步',effects:{parents:-5,spouse:-4,self:-3},thoughts:{spouse:'你连演都懒得演。'},result:'流程走完了，气氛却没跟上来。'},
+        {label:'当场宣布不办了',hint:'把婚礼停在这里',flags:{married:false,divorced:true},effects:{parents:-15,spouse:-20,self:8},thoughts:{spouse:'原来只是我一个人的婚礼。'},result:'亲戚们愣在原地。你走出来，夜风比想象中冷。'}
+      ]},
+      {title:'要不要一个孩子？',text:'这个问题被问了无数遍。这次问的人是你自己。',when:function(s){return s.flags.married;},choices:[
+        {label:'生一个',hint:'把爱分成两份',flags:{child:1},effects:{child:18,parents:8,health:-8,wealth:-10,joy:6,meaning:8},thoughts:{child:'我来了，请多指教。'},result:'第一声啼哭响起时，你忽然理解了当年整层楼的人为什么伸长了脖子。'},
+        {label:'两个起步',hint:'家里从此没有安静二字',flags:{child:2},effects:{child:22,parents:10,health:-14,wealth:-18,joy:2,meaning:10},thoughts:{parents:'像我们当年。'},result:'你的睡眠被重新分配，名字被重新定义。'},
+        {label:'丁克，两个人过',hint:'把爱留给彼此',flags:{dink:true},effects:{child:-8,self:8,parents:-8,spouse:4,joy:5},thoughts:{child:'他们把爱留给了彼此。'},result:'你们把周末排得很满，像在证明什么，又像在享受什么。'},
+        {label:'领养',hint:'选择而不是被选择',flags:{adopted:true},effects:{child:15,society:6,self:10,wealth:-6},thoughts:{child:'原来我是被挑中的。'},result:'第一次抱起他的时候，你有点手抖。他没哭，反而抓了你的衣角。'}
+      ]},
+      {title:'婚姻有了裂缝。',text:'同一张桌子吃饭，却各自刷着手机。沉默比争吵更占地方。',when:function(s){return s.flags.married;},choices:[
+        {label:'忍着，为了孩子',hint:'把自己排在最后',effects:{spouse:-5,child:4,self:-12,joy:-10},thoughts:{self:'再熬熬就好了。'},result:'你练会了在饭桌上不抬头。日子稳定，心却越来越窄。'},
+        {label:'坐下来谈',hint:'把话摊在桌上',effects:{spouse:6,self:6,joy:2},thoughts:{spouse:'原来他也是这么想的。'},result:'那晚说了很多，也哭了一场。裂缝没消失，但不再往里灌风。'},
+        {label:'离婚',hint:'承认这条路走到了头',flags:{married:false,divorced:true},effects:{spouse:-18,parents:-8,self:6,wealth:-8},thoughts:{spouse:'我祝你过得比我好。'},result:'签字很快，搬家的车来得更快。门关上后，你在楼下站了一会儿。'},
+        {label:'外面找个人',hint:'用新的热闹盖住旧的声音',effects:{spouse:-25,lover:-10,self:-15,society:-8},thoughts:{spouse:'我早就知道了。'},result:'新鲜感维持了三个月，然后所有谎话开始同时到期。'}
+      ]},
+      {title:'亲戚群有人@你："有对象了吗？顺便做个MBTI测试。"',text:'群里已经接了三十条龙。有人发红包，有人发测试链接，还有人发了一句"人不结婚像话吗"。',when:function(s){return !s.flags.married;},dm:['催婚组已就位','我是INFP别来沾边','搭子比对象稳','红包已领'],choices:[
+        {label:'发个测试链接回去',hint:'用魔法打败魔法',effects:{strangers:6,peers:5,self:3,parents:-2},thoughts:{strangers:'这人挺会玩。'},result:'群里安静了三分钟，然后开始互相测类型。话题终于跑偏了。'},
+        {label:'甩一句"不婚，谢谢关心"',hint:'把答案钉死',effects:{self:6,parents:-5,society:-3},thoughts:{self:'说一次就够了。'},result:'群里有人点赞，有人沉默。你关掉通知，去洗了个苹果。'},
+        {label:'抢完红包就装死',hint:'成年人基本礼仪',effects:{joy:5,strangers:3,self:1},thoughts:{strangers:'就会抢红包。'},result:'你抢到 8.88 元。群里继续热闹，你成功消失在话题里。'}
+      ]},
+      {id:'blinddate',pool:true,title:'你在相亲角看到一张写着自己条件的纸。',text:'是阿姨悄悄贴的。照片有点旧，年龄写小了两岁，爱好那栏写着"旅游、看电影"。',when:function(s){return !s.flags.married&&!s.flags.neverMarried;},weight:2,choices:[
+        {label:'当场撕掉',hint:'把尊严贴在墙上又拿下来',effects:{self:5,parents:-8,strangers:4},thoughts:{parents:'撕了多难看。'},result:'纸屑落在地上。你转身走开，听见身后有人小声说"这孩子脾气大"。'},
+        {label:'拍照发群里，自己先笑',hint:'把尴尬做成梗',effects:{peers:7,joy:5,parents:-3},thoughts:{peers:'太真实了。'},result:'群里刷了一排"哈哈哈"。母亲半小时没回消息，但第二天把纸撕了。'}
+      ]},
+      {id:'exlike',pool:true,title:'很久没联系的人，突然给你的动态点了赞。',text:'凌晨一点十七分。你盯着那个红点，像盯着一封没有正文的信。',weight:1,choices:[
+        {label:'点回去',hint:'把信号接住',effects:{lover:6,joy:3,self:-2},thoughts:{lover:'他也看见了。'},result:'你们没说话。只是那之后好几天的凌晨，红点都会亮一下。'},
+        {label:'设置仅自己可见',hint:'把旧页翻过去',effects:{self:5,joy:-3,lover:-4},thoughts:{self:'不必了。'},result:'屏幕暗下去。你睡得比前一晚好一点。'}
+      ]},
+      {id:'roommate',pool:true,title:'合租室友开始和你一起买菜、一起追剧。',text:'没有人说破。你们分工明确，连遥控器放哪儿都有默契。',when:function(s){return s.attrs.looks>=55||s.attrs.spirit>=58;},weight:function(s){return 1+(s.attrs.looks+s.attrs.spirit-110)/30;},choices:[
+        {label:'顺其自然，不定义',hint:'搭子转正前的静音键',effects:{lover:8,joy:6,self:3},thoughts:{lover:'这样也挺好。'},result:'你们把冰箱贴换成了两个人的合照。谁也没提"关系"两个字。'},
+        {label:'先说清楚，只做室友',hint:'把边界讲在前面',effects:{self:5,lover:-5,joy:-2},thoughts:{self:'我不想欠谁。'},result:'对方点点头，照常把你的快递拿进门。气氛没变，只是你心里更稳。'}
+      ]},
+      {id:'homeloan',pool:true,title:'中介催你贷款买房：这套再不看就没了。',text:'六个钱包摆在桌上，合同三十页。你算完首付，发现名字要写两个人的，或者只写银行能接受的那个。',when:function(s){return s.stats.wealth>=35||s.attrs.family>=55;},weight:function(s){return 1+(s.attrs.family-45)/20;},choices:[
+        {label:'掏空六个钱包上车',hint:'三十年，换一把钥匙',flags:{homeowner:true,debt:true},effects:{wealth:-28,parents:8,society:8,joy:5,health:-6,self:-4},thoughts:{parents:'终于有房了。',self:'三十年。'},result:'钥匙拿到那天你在毛坯房里站了很久。窗户很大，未来很重。'},
+        {label:'先租着，不急',hint:'不被一套房定义',effects:{wealth:4,self:5,joy:-3,parents:-4,society:-3},thoughts:{self:'我不想被一套房子定义。'},result:'你在出租屋里挂了串灯。房东涨租的通知第二年春天到了。'},
+        {label:'买远郊小户型，自己扛',hint:'先上车再说',flags:{homeowner:true,debt:true},effects:{wealth:-16,health:-4,self:3,society:2},thoughts:{society:'好歹上车了。'},result:'通勤多了一小时。你拥有了门牌号，也拥有了更早的闹钟。'}
+      ]},
+      {id:'usstock',pool:true,title:'你在凌晨三点盯起了美股。',text:'时差把白天的理智调成了夜里的上头。群里有人说"这是人类科技的未来"。',when:function(s){return s.attrs.mind>=55||s.attrs.family>=58;},weight:function(s){return 1+(s.attrs.mind-45)/18;},choices:[
+        {label:'重仓科技股，做多未来',hint:'凌晨三点的未来',flags:{investorUS:true},roll:{chance:function(s){return 0.34+(s.attrs.luck-50)/250;},success:{effects:{wealth:20,joy:8,self:5},thoughts:{self:'我比基金经理强。'},result:'连涨两周，你开始用"长期主义"形容一次短线。'},fail:{effects:{wealth:-18,health:-8,joy:-9,self:-7},thoughts:{self:'只是回调。'},result:'凌晨四点你还在看盘。白天开会时，眼睛里全是K线。'}},result:'你换了美元，下了单，然后设置了每半小时一次的提醒。'},
+        {label:'只买一点，定投指数',hint:'不猜顶不抄底',flags:{investorUS:true},effects:{wealth:-2,self:4,health:-2},thoughts:{self:'不猜顶，不抄底。'},result:'你每个月固定转一笔钱，然后关掉App。收益很慢，但睡得着。'},
+        {label:'不碰，时差不是借口',hint:'觉比财报重要',effects:{health:5,self:4},thoughts:{self:'觉比财报重要。'},result:'你关掉行情软件。第二天精神很好，虽然错过了一次暴涨。'}
+      ]},
+      {id:'gold',pool:true,title:'金店门口排着队，新闻说炒黄金又创新高。',text:'柜台里的小金豆按克卖，销售说"保值"。你摸了摸口袋，想起自己上一次保值是什么时候。',when:function(s){return s.attrs.luck>=50||s.stats.wealth>=50;},weight:1.3,choices:[
+        {label:'买金豆，攒着',hint:'小金库在长大',flags:{gold:true},roll:{chance:function(s){return 0.4+(s.attrs.luck-50)/300;},success:{effects:{wealth:10,joy:5,self:4},thoughts:{self:'小金库在长大。'},result:'金价涨了。你把金豆倒在桌上数，像小时候数弹珠。'},fail:{effects:{wealth:-8,joy:-4},thoughts:{self:'至少还能戴。'},result:'金价跌了。你把金豆串成手链，自我安慰叫"消费属性"。'}},result:'你买了三颗，放在床头柜的抽屉里。'},
+        {label:'买金饰，戴着图个吉利',hint:'消费属性保值',flags:{gold:true},effects:{wealth:-6,joy:5,society:3},thoughts:{strangers:'挺好看。'},result:'你戴了两个月，后来塞进首饰盒。它确实没跌，只是你再没打开过。'},
+        {label:'看看就走',hint:'不追高',effects:{self:3,wealth:2},thoughts:{self:'不追高。'},result:'你走进隔壁便利店买了瓶水。金店还在排队。'}
+      ]},
+      {id:'debt',pool:true,title:'负债累累：还款日撞在一起了。',text:'车贷、房贷、信用卡，三条短信排着队来。你算完发现，这个月工资到卡里只是路过。',when:function(s){return s.flags.debt||s.stats.wealth<45;},weight:function(s){return s.flags.debt?3:1;},choices:[
+        {label:'拆东墙补西墙',hint:'第三个借贷App',effects:{wealth:-10,health:-8,self:-10,joy:-8},thoughts:{self:'下个月就好了。'},result:'你下载了第三个借贷App。额度很高，利息也很高。'},
+        {label:'坦白，找家人一起扛',hint:'怎么不早说',effects:{wealth:-6,parents:-4,self:5,joy:3},thoughts:{parents:'怎么不早说。'},result:'他们骂了你一顿，然后转了钱。你坐在客厅，觉得丢脸，也觉得松了。'},
+        {label:'躺平，打电话协商',hint:'终于敢接电话了',effects:{wealth:-4,self:3,health:4,joy:-3},thoughts:{self:'总算敢接电话了。'},result:'银行同意展期。你第一次在还款日睡了个整觉。'}
+      ]},
+      {title:'园区里没有窗，只有风扇和监控。',text:'手机被收走，护照在一个叫"主管"的人手里。每天早上点名，晚上背话术。有人告诉你：达不了标，就别想睡。',when:function(s){return s.flags.myanmar&&!s.flags.myanmarReturn;},dm:['这里没有窗','手机统一保管','想回家先干活','别问为什么'],choices:[
+        {label:'低头背话术，先活下来',hint:'活下去才有以后',flags:{scam:true},effects:{health:-6,self:-8,joy:-6},thoughts:{self:'先活着。'},result:'你背下了整套剧本，对着屏幕念给一个不存在的人听。夜里你做梦，梦见自己在背课文。'},
+        {label:'装病，能躲一天是一天',hint:'把身体当最后一道防线',roll:{chance:function(s){return 0.35+(s.attrs.luck-50)/220;},success:{effects:{health:-3,self:5},thoughts:{self:'我还能撑。'},result:'医务室给了你两片药和一天假。你躺在通铺上，盯着天花板，第一次觉得一天这么长。'},fail:{effects:{health:-10,self:-6},thoughts:{self:'装不下去了。'},result:'主管一眼看穿。你被罚站到凌晨，腿抖得不像自己的。'}},result:'你开始琢磨，什么样才算真的病了。'},
+        {label:'偷偷把编号写在卫生纸上',hint:'给未来的自己留一条线',effects:{self:6,health:-4},thoughts:{self:'总会有人看见。'},result:'你把那串编号背了一百遍。这是你唯一没被收走的东西。'}
+      ]},
+      {title:'主管给你分配了"客户"，一个刚丧偶的老人。',text:'话术本翻到第三页，写着：先关心，再谈钱。你盯着那行字，手心出汗。',when:function(s){return s.flags.myanmar&&!s.flags.myanmarReturn;},dm:['第一单最难忘','先把人当人','业绩就是命','这钱烫手'],choices:[
+        {label:'照着念，业绩就是命',hint:'善良在这里是奢侈品',flags:{scam:true},effects:{wealth:6,self:-14,joy:-10,meaning:-10},thoughts:{self:'我不是人。'},result:'老人叫你"孩子"。你把那两个字打进屏幕，手指抖了三次。那天你赚了提成，也把自己弄丢了一块。'},
+        {label:'故意聊砸，让对方拉黑',hint:'用笨拙保护别人',roll:{chance:function(s){return 0.4+(s.attrs.spirit-50)/250;},success:{effects:{self:8,health:-6,wealth:-4},thoughts:{self:'没骗成。'},result:'对方骂了你一句，拉黑了。主管骂了你一顿。你却睡了个好觉。'},fail:{effects:{self:-8,health:-8},thoughts:{self:'连拒绝都不会。'},result:'你话说得太假，反而被要求重来。那一夜你反复练，越练越像他们。'}},result:'你决定做一件主管看不懂的事。'},
+        {label:'把话术本塞给新人，说：别信',hint:'把良心传下去',effects:{self:5,peers:3,health:-5},thoughts:{self:'至少我没装作正常。'},result:'新人看着你，没敢接。你们在楼道里对视了一眼，谁都没说话。'}
+      ]},
+      {title:'主管让你给家里打电话，说"一切都好"。',text:'电话接通那一刻，你听见母亲在择菜的声音。她问：吃得好吗？你说了声好。',when:function(s){return s.flags.myanmar&&!s.flags.myanmarReturn;},dm:['电话那头是择菜声','一切都好','这句话最重','别让他们听出来'],choices:[
+        {label:'说一切都好，别让他们担心',hint:'把真相咽回去',effects:{parents:4,self:-10,joy:-8},thoughts:{parents:'声音不太对。'},result:'母亲在电话那头笑了。挂断后，你蹲在地上，很久没起来。'},
+        {label:'用暗号求救：我欠了债',hint:'把求救藏进家常话',roll:{chance:function(s){return 0.42+(s.attrs.mind-50)/240;},success:{effects:{self:8,parents:3,health:-4},thoughts:{parents:'这孩子话里有话。'},result:'母亲沉默了两秒，说：知道了，你照顾好自己。后来你才知道，她当天就报了警。'},fail:{effects:{self:-8,health:-6},thoughts:{parents:'是不是想多了。'},result:'母亲只问了一句"你是不是缺钱"。主管在旁边盯着你，你说：不缺。'}},result:'你在电话里塞进一句只有家人听得懂的话。'},
+        {label:'直接哭着说：我被骗了',hint:'把体面全扔掉',effects:{parents:-5,self:6,joy:-6,health:-8},thoughts:{parents:'我的孩子在哪。'},result:'主管一把抢过电话。那晚你挨了打，但你知道，家里已经知道了。'}
+      ]},
+      {id:'travel',pool:true,title:'你决定用攒了很久的假，去一个一直想去的地方。',text:'攻略存了满满一个文件夹，从没真正出发过。这次你打开了订票页面。',weight:1.4,choices:[
+        {label:'订票，说走就走',hint:'把日子过成一张机票',flags:{traveled:true},effects:{joy:10,self:6,wealth:-8,health:3,society:3},thoughts:{self:'我终于动了。'},result:'你在异地的街头走了一整天，什么都不用解释。照片洗出来，压在冰箱下面很多年。'},
+        {label:'先攒钱，以后再说',hint:'以后是哪一天',effects:{wealth:4,joy:-4,self:-3},thoughts:{self:'迟早会去的。'},result:'那个文件夹后来一直没打开。你偶尔会想起它，像想起一个没赴的约。'}
+      ]}
+    ]},
+    {name:'中年',age:46,sub:'上有老，下有小，中间是自己',events:[
+      {id:'girlmid',pool:true,genderOnly:true,title:'同事说：你这个年纪，工作差不多就行，家里更重要。',text:'他说得很体贴。你看了看桌上没批完的文件，又看了看手机里没回的家长群。',when:function(s){return s.gender==='女';},weight:1.7,choices:[
+        {label:'把这句话当耳旁风',hint:'两边的账都自己算',effects:{self:5,joy:3,boss:3},thoughts:{self:'我自己排期。'},result:'你继续加班，也继续接电话。没人夸你，但事情都办完了。'},
+        {label:'真的退了一步',hint:'把时间换回来',effects:{self:-6,joy:4,wealth:-5},thoughts:{self:'值得吗。'},result:'你推掉一个项目。家里的灯准时亮了，你却常在夜里醒。'},
+        {label:'反问：家里的事谁规定只能我做',hint:'把默认设置翻出来',effects:{self:7,society:5,spouse:-3},thoughts:{society:'这句话应该被问过很多人。'},result:'同事没答上来。你回家把这句话又说了一遍，这次有人认真听了。'}
+      ]},
+      {id:'boymid',pool:true,genderOnly:true,title:'老同学聚会，话题变成谁混得更好。',text:'一圈人报完公司和职位，轮到你。你听见自己心里那台秤在称数字。',when:function(s){return s.gender==='男';},weight:1.7,choices:[
+        {label:'报一个漂亮数字',hint:'面子先过这一关',effects:{society:5,self:-3,wealth:-3},thoughts:{self:'差不多够用了。'},result:'有人鼓掌，有人敬酒。你笑着坐回去，那顿饭吃得很快。'},
+        {label:'说实话：也就那样',hint:'不拿数字当简历',effects:{self:5,peers:3},thoughts:{peers:'他挺实在。'},result:'桌上有人换了话题。你松了口气，第一次觉得聚会没那么累。'},
+        {label:'提前离席，回去陪家人',hint:'把晚上留给该在的人',effects:{joy:4,parents:3,peers:-3},thoughts:{self:'这顿不亏。'},result:'你结账先走。楼外风很轻，车里电台在放很旧的歌。'}
+      ]},
+      {title:'父母老了，需要人照顾。',text:'电话那头，父亲说没事，母亲说你忙就别回来了。你听得出他们都在等一个答案。',choices:[
+        {label:'接过来同住',hint:'把家重新撑大',effects:{parents:15,self:5,joy:-5,wealth:-8},thoughts:{parents:'还是你在身边好。'},result:'家里多了药盒和老花镜。吵闹多了，心却踏实了些。'},
+        {label:'给钱，但不回家',hint:'把孝顺转账',effects:{parents:-6,wealth:-6,self:-6},thoughts:{parents:'钱收到了。'},result:'转账提示音响起。你松了口气，又觉得那口气没松干净。'},
+        {label:'太忙，先放着',hint:'借口永远充足',effects:{parents:-15,self:-10,joy:-4},thoughts:{parents:'他忙。都忙。'},result:'电话那头说"好，你忙"。这三个字后来响了很多次。'},
+        {label:'翻旧账，断绝关系',hint:'把几十年的账一次算清',effects:{parents:-30,self:4,society:-5,joy:-8},thoughts:{parents:'他真做出来了。'},result:'话说得痛快，挂电话后手却抖了很久。'}
+      ]},
+      {title:'孩子长大，开始用你的话反驳你。',text:'他站在门口，引用你三年前说过的话，逻辑严整，眼神清亮。你一时不知道该生气还是该笑。',when:function(s){return s.flags.child>0||s.flags.adopted;},choices:[
+        {label:'笑，承认他赢了',hint:'传承最好的样子',effects:{child:10,self:6,joy:5},thoughts:{child:'他听进去了。'},result:'你笑出声。那一刻，你忽然觉得时间没有白走。'},
+        {label:'压下去，我是长辈',hint:'用身份代替道理',effects:{child:-12,self:-4},thoughts:{child:'他只会用年龄压人。'},result:'他闭嘴了。那扇门也跟着关上了。'},
+        {label:'把门关上',hint:'不接这一招',effects:{child:-8,self:-6},thoughts:{child:'算了。'},result:'走廊里安静下来。你听见自己心跳得比必要的时候重。'}
+      ]},
+      {title:'你没有孩子，别人开始替你遗憾。',text:'"以后谁管你？"这句话被问了十九遍。你决定给出第二十种回答。',when:function(s){return !(s.flags.child>0||s.flags.adopted);},choices:[
+        {label:'关你什么事',hint:'边界感是一种晚年保险',effects:{strangers:-8,self:7},thoughts:{strangers:'这人不好聊。'},result:'对方讪讪地转开话题。你端起茶，过得挺自在。'},
+        {label:'确实有点遗憾',hint:'不骗自己',effects:{self:-6,joy:-4,strangers:3},thoughts:{self:'有些门确实关上了。'},result:'话说出口，反而轻松了一点。'},
+        {label:'把侄子外甥当自家孩子',hint:'血缘之外也有家',effects:{strangers:5,joy:6,self:4},thoughts:{strangers:'他挺疼孩子的。'},result:'过年时你位置旁边总有个小孩。红包发出去，笑声收回来。'}
+      ]},
+      {id:'checkup',pool:true,title:'体检报告出来，有几项箭头朝上。',text:'医生把报告推回来，说了一句"注意休息"。这四个字比任何批评都重。',choices:[
+        {label:'立刻停下休养',hint:'身体开始投票',effects:{health:14,wealth:-6,boss:-5,self:6},thoughts:{self:'终于肯停了。'},result:'你把闹钟调晚了一小时。世界没有塌。'},
+        {label:'扛一扛，过了这阵就好',hint:'熟悉的自我欺骗',effects:{health:-14,boss:6,self:-5},thoughts:{boss:'还能拼。'},result:'你把报告塞进抽屉。抽屉里已经有很多张了。'},
+        {label:'辞职，去山里住半年',hint:'把人生挪出工位',flags:{mountain:true},effects:{health:12,joy:10,wealth:-12,society:-4,self:10},thoughts:{society:'他怎么突然想通了？'},result:'山里没有信号，你睡了半年来最沉的觉。'}
+      ]},
+      {title:'同学群里流行一句话："脆皮中年人，活着就是赢。"',text:'有人晒体检报告，有人晒娃，有人晒凌晨两点的加班打卡。你看了眼自己的，默默把手机放下了。',dm:['脆皮中年人','活着就是赢','体检报告比情书长','已读不回是特权'],choices:[
+        {label:'发一句"我已经赢了"',hint:'自嘲是高级防御',effects:{peers:6,joy:5,self:3},thoughts:{peers:'他还是那么会。'},result:'群里刷了一排"哈哈哈"。你笑完，发现自己确实还活着。'},
+        {label:'默默退出群聊',hint:'把热闹关在门外',effects:{peers:-5,self:4,joy:-3},thoughts:{peers:'他退群了？'},result:'世界安静了。你泡了杯茶，觉得清净得有点空。'},
+        {label:'晒一张自己的体检单',hint:'把脆弱公开',effects:{peers:4,strangers:5,self:6,health:-2},thoughts:{self:'原来大家都一样。'},result:'下面涌出一堆"我也是"。你第一次觉得报告没那么刺眼。'}
+      ]},
+      {id:'borrow',pool:true,title:'老同学突然发来消息，开口借钱。',text:'配图是一张医院缴费单。你看了三遍，不知道是真的，还是模板。',when:function(s){return s.stats.wealth>=58;},weight:function(s){return 1+(s.stats.wealth-50)/18;},choices:[
+        {label:'转过去，不多问',hint:'旧情分值这个价',effects:{wealth:-8,peers:6,self:4},thoughts:{peers:'他真借了。'},result:'对方连发三个感谢。你看着转账记录，希望这次是真的。'},
+        {label:'先问清楚用途',hint:'善意也要有流程',effects:{self:4,peers:-3,wealth:-2},thoughts:{self:'我不是不信你。'},result:'对面沉默了很久，回了一句"算了"。你没追。'}
+      ]},
+      {id:'optimization',pool:true,title:'公司开始"优化"35 岁以上的员工。',text:'HR 说这是架构调整。茶水间里，所有人都突然开始笑得很响。',when:function(s){return s.stats.wealth<70;},weight:1.5,choices:[
+        {label:'主动找领导谈',hint:'把主动权抢回来',effects:{boss:2,self:5,wealth:-3,health:-3},thoughts:{boss:'算他清醒。'},result:'你拿到了一份体面的方案。走出办公室时，手心全是汗。'},
+        {label:'低头干活，装没看见',hint:'等待是种煎熬',effects:{health:-6,joy:-6,boss:3},thoughts:{self:'还能撑一阵。'},result:'你把午休时间也用上了。名单没公布，但气氛已经变了。'}
+      ]},
+      {id:'mentor',pool:true,title:'行业活动请你回去做分享嘉宾。',text:'主办方说想听"过来人的经验"。你看着行程表，想起自己当年坐在台下打瞌睡。',when:function(s){return s.gaze.society>=58||s.attrs.mind>=62;},weight:function(s){return 1+(s.gaze.society-45)/20;},choices:[
+        {label:'去，讲真话',hint:'把坑标出来',effects:{society:9,peers:6,self:5},thoughts:{society:'这段值得听。'},result:'你讲了三个真实失败案例。台下笑得很响，散场后有人追上来问问题。'},
+        {label:'推掉，让位给年轻人',hint:'不占那个位置',effects:{peers:5,self:4,society:-2},thoughts:{peers:'他挺低调。'},result:'你回了家。那天晚上，你把旧工牌从抽屉里翻出来看了一眼。'}
+      ]},
+      {id:'silver',pool:true,title:'群里说炒白银是穷人的黄金，一克只要几块钱。',text:'一克只要几块钱。你买了满满一罐银豆子，觉得这次自己终于站在了风口上。',when:function(s){return s.attrs.luck>=45||s.stats.wealth<65;},weight:1.2,choices:[
+        {label:'重仓银豆，等暴涨',hint:'穷人的黄金',flags:{silver:true},roll:{chance:function(s){return 0.3+(s.attrs.luck-50)/300;},success:{effects:{wealth:14,joy:7,self:5},thoughts:{self:'这次真对了。'},result:'银价连涨，你把罐子拍在桌上给家人看。'},fail:{effects:{wealth:-12,joy:-6,self:-6},thoughts:{self:'它总会涨回来。'},result:'银价横盘三年。罐子还在，你不再提它。'}},result:'你下单时觉得自己很理性。'},
+        {label:'少量买点，当首饰',hint:'戴了十年的银戒指',flags:{silver:true},effects:{wealth:-4,joy:4,society:2},thoughts:{strangers:'挺有质感。'},result:'你打了个银戒指。它没让你发财，但戴了十年。'},
+        {label:'不碰，黄金都没搞懂',hint:'能力圈以外',effects:{self:4},thoughts:{self:'能力圈以外。'},result:'你关掉行情群。世界安静了一点。'}
+      ]},
+      {id:'crash_mid',pool:true,title:'高速上，前车突然急刹，一场车祸险些发生。',text:'你握着方向盘，后视镜里是大货车。那一秒，人生所有没还完的贷款都闪了一下。',weight:1.2,choices:[
+        {label:'猛踩刹车，原地惊魂',hint:'半米距离',flags:{crash:true},effects:{health:-6,self:6,joy:-4},thoughts:{self:'活着。'},result:'车停在离前车半米处。你在车里坐了十分钟没动。'},
+        {label:'追尾，走保险修车',hint:'今天捡回一条命',flags:{crash:true},effects:{health:-3,wealth:-6,self:-2},thoughts:{self:'人没事就行。'},result:'保险杠凹了一块。你拍照发群里，说"今天捡回一条命"。'},
+        {label:'提前变道，避开这一劫',hint:'小心点总没错',flags:{crash:true},effects:{health:3,self:5},thoughts:{self:'小心点总没错。'},result:'你从应急车道旁绕过去。后车还在按喇叭，你却觉得世界很温柔。'}
+      ]},
+      {id:'payoff',pool:true,title:'手机银行里躺着一笔攒了很久的钱。',text:'是提前还贷，还是留着"安全感"？柜台说提前还款要预约，排队排到下个月。',when:function(s){return s.flags.debt||s.flags.homeowner||s.flags.carowner;},weight:function(s){return s.flags.debt?2.5:1.5;},choices:[
+        {label:'提前还，少欠一天是一天',hint:'终于轻了',flags:{debt:false,debtfree:true},effects:{wealth:-18,self:10,joy:8,health:4},thoughts:{self:'终于轻了。'},result:'还款成功短信来的那一刻，你坐在车里笑出了声。'},
+        {label:'留着现金，不提前还',hint:'手里有粮',effects:{wealth:5,self:-3,joy:-2},thoughts:{self:'手里有粮。'},result:'你把钱转进货币基金。利息很少，但看着安心。'},
+        {label:'先还清最贵那笔',hint:'先砍最疼的',flags:{debtfree:true},effects:{wealth:-12,self:7,joy:5},thoughts:{self:'先砍最疼的。'},result:'你关掉一个借贷App。屏幕上少了一个红色数字。'}
+      ]},
+      {title:'转机来了：围墙外的货车，或者家里的电话。',text:'园区换了新主管，看守松了一班。夜里你听见货车发动的声音，就在围墙外面。',when:function(s){return s.flags.myanmar&&!s.flags.myanmarReturn;},dm:['就是今晚','能走吗','别回头','心跳比警报响'],choices:[
+        {label:'半夜翻墙，赌一把',hint:'把命押在几秒钟里',roll:{suffix:function(ok){return ok?'（逃出来了。）':'（被抓回去了。）';},chance:function(s){return 0.3+(s.attrs.luck-50)/200;},success:{flags:{myanmarReturn:true,myanmarEscape:true,myanmar:false},effects:{health:-12,self:18,joy:14,wealth:-10,parents:8,society:5},thoughts:{self:'我出来了。'},result:'你滚进灌木丛，膝盖全是血。警车灯在远处亮起来时，你哭得像个孩子。'},fail:{effects:{health:-22,self:-12,joy:-10},thoughts:{self:'下次。'},result:'探照灯扫过来。你被拖回去，关了三天。那三天你只想着一件事：下次。'}},result:'你数着看守走动的间隔，等到最安静的那一秒。'},
+        {label:'让家里凑赎金',hint:'把自由标上价格',flags:{myanmarReturn:true,myanmar:false,debt:true},effects:{wealth:-30,parents:-8,self:-5,joy:8},thoughts:{parents:'钱没了，人回来了。'},result:'钱到账那天，他们把你送到边境。你站在关口，手里攥着一张皱巴巴的身份证复印件。'},
+        {label:'再等等，说不定明天有机会',hint:'希望是最慢的牢',effects:{self:-12,health:-6,joy:-8},thoughts:{self:'又一天。'},result:'你又等了一年。那辆货车再没出现过。'}
+      ]},
+      {id:'cancer',pool:true,title:'医院走廊里，医生把"恶性"两个字说得很轻。',text:'他后面的话你没听清，只听见"住院""手术""化疗"。走廊的灯白得晃眼。',when:function(s){return s.attrs.body<62||s.stats.health<55;},weight:1.6,choices:[
+        {label:'治，砸锅卖铁也治',hint:'先活下来',flags:{ill:true},roll:{suffix:function(ok){return ok?'（熬过来了。）':'（没扛住。）';},chance:function(s){return 0.45+(s.attrs.luck-50)/240+(s.stats.wealth-45)/400;},success:{flags:{cancerFree:true},effects:{health:-8,wealth:-25,self:10,joy:8,meaning:8,parents:5},thoughts:{self:'我赚回来了。'},result:'最后一次复查结束，医生说：可以回家了。你在电梯里对着镜子笑了很久。'},fail:{effects:{health:-25,wealth:-30,self:-12,joy:-15},thoughts:{self:'还能再撑。'},result:'治疗没有按剧本走。你把缴费单折了两折，塞进口袋，像塞进一叠没说完的话。'}},result:'你把缴费单折了两折，塞进口袋。'},
+        {label:'不治了，把钱留给孩子',hint:'把终点提前写好',flags:{ill:true},effects:{health:-30,child:8,self:-8,joy:-12},thoughts:{child:'他把我排在钱前面。'},result:'你把银行卡放在床头，交代了几句很平常的话。窗外有人在下棋，声音传得很远。'},
+        {label:'换家医院，再查一次',hint:'给自己一个缓冲',flags:{ill:true},effects:{health:-8,wealth:-6,self:3},result:'第二家医院给了不一样的说法。你抓住那点不同，像抓住一根绳子。'}
+      ]},
+      {id:'emigrate',pool:true,title:'朋友发来一张海边的照片，说那边生活很慢。',text:'他已经在那边买了房，说空气好，孩子上学也不卷。你看了眼自己的体检报告和房贷短信。',when:function(s){return s.stats.wealth>=45||s.attrs.mind>=60;},weight:1.4,choices:[
+        {label:'卖房，带全家过去',hint:'把人生连根拔起',flags:{abroad:true},effects:{wealth:-25,joy:8,health:6,society:-5,parents:-8,self:8},result:'机场送行的父母没说话。你在飞机上想，这算重新开始，还是连根拔起。'},
+        {label:'先去考察一趟',hint:'眼见为实',flags:{traveled:true,abroad:true},effects:{wealth:-8,self:5,joy:4},result:'你住了半个月，发现慢生活也要交房租。回来时，你反而知道自己要什么了。'},
+        {label:'不去，这里才是家',hint:'根不是换个地方就有的',effects:{self:4,parents:6,joy:-3},result:'你回了条消息：挺好，替我高兴。照片你看了三遍，然后关掉屏幕。'}
+      ]}
+    ]},
+    {name:'晚年',age:61,sub:'闹钟终于没响，时间归你支配',events:[
+      {id:'girldance',pool:true,genderOnly:true,title:'社区广场舞队邀请你领舞。',text:'领队说你节奏最好。你看了看那片空地，又看了看家里那把一直空着的椅子。',when:function(s){return s.gender==='女';},weight:1.6,choices:[
+        {label:'去，站最前面',hint:'把位置占回来',effects:{joy:8,strangers:6,health:3},thoughts:{strangers:'她跳得最好。'},result:'音乐一响，你站在第一排。有人跟着你转身，你笑得比年轻时还亮。'},
+        {label:'只站在最后一排',hint:'先试试水温',effects:{joy:3,self:2},thoughts:{self:'站后面也挺好。'},result:'你跟着节奏走，没人看你。这样也挺自在。'},
+        {label:'不去，嫌吵',hint:'安静也是选择',effects:{joy:-3,self:3,health:2},thoughts:{self:'我图个清静。'},result:'你关上窗，音乐还是漏进来一点。你没后悔，只是有点想再看一眼。'}
+      ]},
+      {id:'boychess',pool:true,genderOnly:true,title:'老伙计约你下棋，一坐就是一下午。',text:'棋盘摆在有阳光的角落。谁也不提工作，只提谁又输了三步。',when:function(s){return s.gender==='男';},weight:1.6,choices:[
+        {label:'天天去，棋友比家人还熟',hint:'把下午交给同类',effects:{joy:6,peers:6,health:-2},thoughts:{peers:'老张今天又输了。'},result:'你记住了每个人的习惯和口头禅。回家时天已经快黑了。'},
+        {label:'去，但每盘都要赢',hint:'胜负欲不会退休',effects:{self:5,peers:-3,joy:4},thoughts:{peers:'他太认真了。'},result:'你赢了大部分，也输了几盘。输的那几盘，你记得最清楚。'},
+        {label:'不去，教邻居孩子下棋',hint:'把棋盘往外递一递',effects:{strangers:5,joy:4,self:3},thoughts:{strangers:'老爷子挺有耐心。'},result:'小孩学得很快，也输得起。你想，年轻时要是这么会认输就好了。'}
+      ]},
+      {title:'退休第一天，闹钟没响。',text:'你醒来，天已经亮透。没有会议，没有打卡，一整天都陌生地空着。',choices:[
+        {label:'去老年大学学画画',hint:'手开始重新听话',effects:{joy:8,self:6,strangers:4},thoughts:{self:'原来我还能画出东西。'},result:'第一张画歪歪扭扭，你却把它贴在了冰箱上。'},
+        {label:'帮邻居带孩子',hint:'把时间分出去一点',effects:{strangers:8,joy:5,health:-4},thoughts:{strangers:'他挺热心。'},result:'小孩喊你一声爷爷/奶奶，你答应得比想象中自然。'},
+        {label:'每天坐在窗边',hint:'让日子匀速流过',effects:{joy:-6,health:-4,self:-3},thoughts:{self:'也没什么想做的。'},result:'窗外的树换了四次颜色。你都看见了，但没记住哪次是哪次。'},
+        {label:'做年轻时没做的事',hint:'迟到几十年的开工',effects:{self:12,joy:8,health:-3,society:3},thoughts:{self:'还不算晚。'},result:'你翻出压在箱底的东西，掸掉灰。手有点生，心却很热。'}
+      ]},
+      {id:'app',pool:true,title:'小孩教你用一个新App，你连点了三遍"同意"。',text:'小孩不耐烦地抢过手机，三下就弄好了。你看着那块屏幕，想起自己当年也是这样教父母打字。',resolve:function(s){
+        if(hasKid(s))return {
+          title:'孙辈教你用一个新App，你连点了三遍"同意"。',
+          dm:['电子木鱼功德+1','这届孙辈不好带','我也当过老师','进度条99%'],
+          choices:[
+            {label:'让他教，认真记笔记',hint:'把角色换过来',effects:{child:8,self:6,joy:5},thoughts:{child:'他学得还挺认真。'},result:'你真的拿本子记了。他笑得前仰后合，你却觉得这一幕很熟悉。'},
+            {label:'嘴硬：我早就懂了',hint:'长辈的最后倔强',effects:{child:-5,self:-2,joy:2},thoughts:{child:'明明不会。'},result:'他翻了个白眼，把手机还给你。你点开一看，还是没找到按钮。'},
+            {label:'放下手机，去楼下走走',hint:'不同意也没关系',effects:{health:5,joy:4,self:4},thoughts:{self:'不追了。'},result:'楼下有风。你走了两圈，回来时自己找到了那个按钮。'}
+          ]
+        };
+        return {
+          title:'邻居家的小孩教你用一个新App，你连点了三遍"同意"。',
+          text:'小孩不耐烦地抢过手机，三下就弄好了。你看着那块屏幕，想起自己当年也是这样教父母打字。',
+          dm:['电子木鱼功德+1','退休比上班还忙','小孩教老人，反过来了','进度条99%'],
+          choices:[
+            {label:'让他教，认真记笔记',hint:'把角色换过来',effects:{strangers:8,self:6,joy:5},thoughts:{strangers:'他学得还挺认真。'},result:'你真的拿本子记了。他笑得前仰后合，你却觉得这一幕很熟悉。'},
+            {label:'嘴硬：我早就懂了',hint:'长辈的最后倔强',effects:{strangers:-5,self:-2,joy:2},thoughts:{strangers:'明明不会。'},result:'他翻了个白眼，把手机还给你。你点开一看，还是没找到按钮。'},
+            {label:'放下手机，去楼下走走',hint:'不同意也没关系',effects:{health:5,joy:4,self:4},thoughts:{self:'不追了。'},result:'楼下有风。你走了两圈，回来时自己找到了那个按钮。'}
+          ]
+        };
+      }},
+      {title:'有人问你：这辈子值吗？',text:'问的人可能只是随口。但你听见自己的心跳，像在等一个迟来的判卷。',choices:[
+        {label:'值',hint:'不解释',effects:{self:10,joy:6,meaning:8},thoughts:{self:'我认了。'},result:'你说得很轻，但很稳。对方没再追问。'},
+        {label:'不值，但不后悔',hint:'诚实比圆满更难',effects:{self:4,meaning:3,joy:-2},thoughts:{self:'两条都成立。'},result:'对方愣了一下，给你倒了杯水。'},
+        {label:'别问了',hint:'有些答案不必交卷',effects:{self:-5,joy:-5},thoughts:{self:'我还没想好。'},result:'话题停在半空。你们一起看向窗外。'},
+        {label:'把这一生写下来',hint:'交给纸，不交给人',effects:{self:8,meaning:10,society:4},thoughts:{society:'原来可以这样活。'},result:'你写了很久，写到很多页。有些事写出来，才算是真的发生过。'}
+      ]},
+      {id:'passed',pool:true,title:'老朋友群里，有人很久没说话了。',text:'有人发了一句"他走了"。下面很快刷起蜡烛。你盯着那个头像，想起二十年前一起熬夜的日子。',weight:1,choices:[
+        {label:'发一段回忆',hint:'把人留在字里',effects:{peers:5,self:5,joy:-3},thoughts:{self:'我记得他。'},result:'你写了很长一段。下面有人回"你记得真清楚"。'},
+        {label:'什么也没发，关掉群',hint:'沉默也是一种送别',effects:{self:-3,joy:-4},thoughts:{self:'说不出来。'},result:'你把手机放在桌上，去阳台站了会儿。天很蓝，跟那天一样。'}
+      ]},
+      {id:'community',pool:true,title:'有人劝你搬进养老社区。',text:'宣传册上写着"同龄人、食堂、24小时医护"。你看了眼现在的房间，又看了眼墙上的合照。',when:function(s){return s.stats.wealth>=60||s.gaze.child<40;},weight:function(s){return 1+(s.stats.wealth-50)/20;},choices:[
+        {label:'搬，换个热闹',hint:'把晚年交给同类',effects:{joy:6,health:5,wealth:-12,self:2},thoughts:{strangers:'新来的老爷子。'},result:'房间小了，人多了。你开始每天固定时间下楼，像重新上班。'},
+        {label:'不搬，这里挺好',hint:'熟悉的气味更值钱',effects:{self:6,joy:3,strangers:-3},thoughts:{self:'我的地方我做主。'},result:'你把宣传册垫在杯底。窗外的树还在，这就够了。'}
+      ]},
+      {id:'column',pool:true,title:'你开始在一个小平台上写字。',text:'没人要求你写。你只是想把那些发生过的事按时间排好，免得自己先忘了。',when:function(s){return s.attrs.mind>=55;},weight:function(s){return 1+(s.attrs.mind-50)/16;},choices:[
+        {label:'每天更一点，不指望读者',hint:'把记忆当日记',effects:{self:8,meaning:7,society:4},thoughts:{self:'写下来就不会丢。'},result:'一年后你有了三百个粉丝。有人在评论区说"我也经历过"。'},
+        {label:'写好就存着，不发',hint:'留给抽屉',effects:{self:5,meaning:5,joy:2},thoughts:{self:'写给未来的自己。'},result:'文件夹里躺着六万字。你偶尔打开，像在跟旧自己聊天。'}
+      ]},
+      {id:'crash_late',pool:true,title:'过马路时，一辆电动车冲出来，车祸只差半步。',text:'你反应比以前慢了半拍。那半拍里，你听见自己的心跳。',weight:1,choices:[
+        {label:'站稳了，扶住路牙',hint:'还能走',flags:{crash:true},effects:{health:-5,self:5},thoughts:{self:'还能走。'},result:'你站在原地缓了很久。那天剩下的路，你走得特别慢。'},
+        {label:'摔了一跤，骨折住院',hint:'您怎么不小心点',flags:{crash:true},effects:{health:-14,wealth:-8,joy:-6},thoughts:{strangers:'您怎么不小心点。'},result:'病房里邻床家属反复说这句话。你点点头，没提自己其实躲过了更糟的。'},
+        {label:'早两步停下，等它过去',hint:'不急了',flags:{crash:true},effects:{health:3,self:4},thoughts:{self:'不急了。'},result:'你看着那辆车远去。红灯变绿，你才抬脚。'}
+      ]},
+      {id:'goldlate',pool:true,title:'老邻居说：现在买黄金还来得及。',text:'银行里摆着金条，电视里说避险。你摸了摸口袋里的退休金存折。',when:function(s){return s.stats.wealth>=45;},weight:1,choices:[
+        {label:'买一点，图个安心',hint:'给自己留个底',flags:{gold:true},effects:{wealth:-6,joy:4,self:3},thoughts:{self:'给自己留个底。'},result:'你把金条锁进抽屉。后来搬家时忘了放哪儿，找了三年。'},
+        {label:'不买，钱留着看病',hint:'流动性最重要',effects:{health:4,self:4},thoughts:{self:'流动性最重要。'},result:'你把存折放回内袋。黄金涨不涨，跟你没关系了。'}
+      ]},
+      {title:'很多年后，你还是会梦见那扇门。',text:'醒来时天花板很白，和园区里不一样。你摸了摸手腕，像在确认什么。',when:function(s){return s.flags.myanmarReturn;},dm:['梦醒了','那些数字还在','活着就是赢','终于回家了'],choices:[
+        {label:'把经历讲给年轻人听',hint:'让更多人别踩坑',effects:{self:12,society:10,meaning:12,joy:5,peers:5},thoughts:{self:'不能再有人去了。'},result:'你在社区讲了那场经历。台下有人红了眼，散场后一个母亲拉住你说：谢谢你敢讲。'},
+        {label:'什么都不说，把它锁起来',hint:'有些日子不适合回忆',effects:{self:-8,joy:-8},thoughts:{self:'锁起来就好。'},result:'你把那段日子锁进一个不上锁的抽屉。钥匙早就丢了，但你知道它在哪儿。'},
+        {label:'去做反诈志愿者',hint:'把伤疤变成别人的路标',effects:{self:15,society:15,meaning:15,strangers:8,joy:6},thoughts:{self:'这辈子值这一件。'},result:'你印了一沓传单，站在车站门口发给年轻人。有人接过看一眼就扔了，你还是一直发。'}
+      ]},
+      {id:'illlate',pool:true,title:'一场病来得没有商量。',text:'身体用一种很安静的方式提醒你：它记得所有你欠它的夜。',when:function(s){return s.stats.health<70||s.attrs.body<60;},weight:1.5,choices:[
+        {label:'住进医院，好好治',hint:'把身体当回事',flags:{ill:true},effects:{health:-6,wealth:-12,self:5,joy:2},thoughts:{self:'早该来了。'},result:'病房里你第一次没有看手机。窗外的树慢慢黄了，你看着看着，睡着了。'},
+        {label:'扛一扛，不想给孩子添麻烦',hint:'熟悉的自我欺骗',flags:{ill:true},effects:{health:-18,self:-6,joy:-6},thoughts:{child:'他总说没事。'},result:'你对孩子说"没事"。他信了，或者选择信了。后来他翻出药盒，才知道那不是第一盒。'}
+      ]},
+      {id:'travellate',pool:true,title:'你翻出一张旧车票，忘了是哪年的。',text:'背面写着一行字：等退休了，要去一次。日期早就过了。',weight:1.3,choices:[
+        {label:'补上这趟旅行',hint:'迟到几十年也出发',flags:{traveled:true},effects:{joy:10,self:10,health:-3,society:3},thoughts:{self:'还不算晚。'},result:'你一个人站在那座城市街头，风很大。你拍了张照片，没有发任何人。'},
+        {label:'把车票夹回书里',hint:'有些地方留在纸上也挺好',effects:{self:-3,joy:-3},thoughts:{self:'留着吧。'},result:'车票被夹回原来那页。书没再翻开，但它一直在架子上。'}
+      ]}
+    ]}
+  ];
+
+  function freshAttrs(){
+    var a={};
+    ['looks','mind','body','family','luck','spirit'].forEach(function(k){a[k]=rand(25,85);});
+    a.family=clamp(Math.round(25+Math.pow(rnd(),1.9)*60),25,85);
+    return a;
+  }
+
+  function newGame(){
+    return {
+      screen:'intro',view:null,stageIndex:0,eventIndex:0,age:0,
+      attrs:freshAttrs(),rerolls:0,persona:null,seed:0,seedHex:'----',birthYear:0,gender:'男',fateRoll:1,opening:null,rng:null,runEvents:[],usedEvents:{},
+      stats:{wealth:45,health:65,joy:55,meaning:50},
+      gaze:{parents:55,teacher:50,peers:50,boss:50,colleagues:50,lover:50,spouse:50,child:50,strangers:50,society:50,self:55},
+      thoughts:{parents:'这孩子一来，家里就热闹了。',teacher:'还看不出什么。',peers:'新来的，先看看。',boss:'还没见过。',colleagues:'新人？',lover:'还不懂什么叫心动。',spouse:'未来的那个人，会是谁呢。',child:'你还在很远的地方。',strangers:'路上一个普通人。',society:'一个尚未被统计的人。',self:'我是谁？'},
+      flags:{married:false,neverMarried:false,divorced:false,child:0,adopted:false,dink:false,cat:false,bigtech:false,smallco:false,startup:false,mountain:false,debt:false,homeowner:false,carowner:false,investorA:false,investorUS:false,gold:false,silver:false,crypto:false,crash:false,debtfree:false,ill:false,cancerFree:false,traveled:false,abroad:false,myanmar:false,myanmarReturn:false,myanmarEscape:false,scam:false},
+      log:[],hot:[],achievements:[],sideTab:'gaze',pending:null,endType:null,ending:null,showAllLog:false
+    };
+  }
+
+  var S = newGame();
+
+  function getPersona(a){
+    var e=(a.spirit+a.looks)>=108?'E':'I';
+    var n=a.mind>=57?'N':'S';
+    var t=a.mind>=a.spirit?'T':'F';
+    var j=(a.family+a.luck)>=108?'J':'P';
+    var code=e+n+t+j;
+    var title,desc;
+    if(code==='INFP'){title='深夜emo白天装没事型';desc='表面风平浪静，内心正在写小说。';}
+    else if(code==='ENFP'){title='显眼包但真诚型';desc='走到哪儿都能点燃气氛，然后自己先尴尬。';}
+    else if(code==='INTJ'){title='把人生当项目型';desc='连退休都在做甘特图。';}
+    else if(code==='ENTJ'){title='天生组长型';desc='别人还在犹豫，你已经排好班次。';}
+    else if(code[0]==='I'&&code[2]==='F'){title='精神状态遥遥领先型';desc='不响，但心里全是弹幕。';}
+    else if(code[0]==='E'&&code[1]==='S'){title='人间观察员型';desc='谁的瓜都吃，谁的话都接。';}
+    else if(code[3]==='P'){title='deadline是第一生产力型';desc='不到最后一刻，绝不启动。';}
+    else if(code[1]==='N'){title='脑子里开电影院型';desc='现实只是你的副线剧情。';}
+    else{title='稳定输出型人类';desc='不折腾，也不太后悔。';}
+    return {code:code,title:title,desc:desc};
+  }
+
+  function initStats(){
+    S.stats.wealth=clamp(Math.round(S.attrs.family*0.6),10,90);
+    S.stats.health=clamp(S.attrs.body,10,95);
+    S.gaze.parents=clamp(Math.round(50+(S.attrs.family-50)/4),10,90);
+    S.gaze.society=clamp(Math.round(50+(S.attrs.family-50)/8),10,90);
+    S.gaze.self=clamp(Math.round(52+(S.attrs.spirit-50)/5),10,90);
+    S.persona=getPersona(S.attrs);
+  }
+
+  var PICK_COUNT=[1,2,3,3,3,3,2];
+
+  function rollSeed(){
+    S.seed=(Date.now()^hashAttrs())>>>0;
+    S.seedHex=('0000'+S.seed.toString(16).toUpperCase()).slice(-4);
+    var yr=mulberry32((S.seed^0x9E3779B9)>>>0);
+    S.birthYear=1948+Math.floor(yr()*62);
+    var gd=mulberry32((S.seed^0x85EBCA6B)>>>0);
+    S.gender=gd()<0.5?'男':'女';
+    var md=mulberry32((S.seed^0x5BD1E995)>>>0);
+    S.fateRoll=md();
+  }
+
+  function buildRunEvents(){
+    if(!S.seed)rollSeed();
+    S.rng=mulberry32(S.seed);
+    S.opening=pickOpening();
+    S.usedEvents={};
+    S.runEvents=STAGES.map(function(st,idx){
+      var avail=st.events.filter(function(ev){
+        if(!ev.pool)return true;
+        if(S.usedEvents[ev.id])return false;
+        if(ev.when&&!ev.when(S))return false;
+        return true;
+      });
+      var core=avail.filter(function(e){return !e.pool;});
+      var pool=avail.filter(function(e){return !!e.pool;});
+      var picks=weightedPick(pool,PICK_COUNT[idx]||2);
+      var gPool=pool.filter(function(e){return !!e.genderOnly;});
+      if(gPool.length&&!picks.some(function(e){return !!e.genderOnly;})){
+        picks[picks.length-1]=weightedPick(gPool,1)[0];
+      }
+      picks.forEach(function(e){S.usedEvents[e.id]=true;});
+      var all=core.concat(picks);
+      all.sort(function(a,b){return st.events.indexOf(a)-st.events.indexOf(b);});
+      return all;
+    });
+  }
+
+  function mood(){
+    var v=(S.stats.joy+S.stats.health+S.gaze.self)/3;
+    if(v>=75)return {e:'😎',t:'状态在线'};
+    if(v>=58)return {e:'🙂',t:'还行'};
+    if(v>=42)return {e:'🫠',t:'轻微融化'};
+    if(v>=28)return {e:'😵‍💫',t:'精神游走'};
+    return {e:'🪦',t:'已读不回'};
+  }
+
+  function eyeSVG(color){
+    return '<svg class="g-eye" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12 C9 2 31 2 38 12 C31 22 9 22 2 12Z" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".75"/><circle cx="20" cy="12" r="5.2" fill="'+color+'" opacity=".9"/><circle cx="20" cy="12" r="2.2" fill="#0b0f14"/></svg>';
+  }
+
+  function rank(v){
+    if(v>=78)return '顶尖';if(v>=64)return '上乘';if(v>=50)return '中上';if(v>=38)return '普通';return '偏低';
+  }
+  function originText(){
+    var f=S.attrs.family;
+    if(f>=75)return '含着金汤匙出生';
+    if(f>=60)return '城里中产家庭';
+    if(f>=45)return '县城小康之家';
+    if(f>=32)return '普通人家';
+    return '家境贫寒';
+  }
+
+  function gazeInfo(v,key){
+    if(key==='self'){
+      if(v>=75)return {t:'自洽',c:'#d8b26a'};
+      if(v>=45)return {t:'还算认得自己',c:'#78b8a6'};
+      if(v>=15)return {t:'有点拧巴',c:'#9aa7b8'};
+      if(v>=-15)return {t:'陌生',c:'#c98b8b'};
+      return {t:'厌恶',c:'#c96b6b'};
+    }
+    if(v>=80)return {t:'崇敬',c:'#d8b26a'};
+    if(v>=60)return {t:'欣赏',c:'#7fc8a9'};
+    if(v>=40)return {t:'认可',c:'#78b8a6'};
+    if(v>=20)return {t:'留意',c:'#9aa7b8'};
+    if(v>=0)return {t:'无视',c:'#746f64'};
+    if(v>=-20)return {t:'皱眉',c:'#c98b8b'};
+    if(v>=-40)return {t:'失望',c:'#c96b6b'};
+    if(v>=-65)return {t:'鄙夷',c:'#c96b6b'};
+    return {t:'唾弃',c:'#a44040'};
+  }
+
+  function danmakuHTML(stageIdx,ev){
+    var pool=(ev&&ev.dm)||DM_POOL[stageIdx]||DM_POOL[0];
+    var out='';
+    for(var i=0;i<4;i++){
+      var txt=pool[Math.floor(rnd()*pool.length)];
+      var g=GROUPS[Math.floor(rnd()*GROUPS.length)];
+      out+='<span class="dm" style="--delay:'+(i*0.65)+'s;--top:'+(6+i*21)+'px;color:'+g.color+'">'+txt+'</span>';
+    }
+    return '<div class="danmaku-layer">'+out+'</div>';
+  }
+
+  function addHot(topic){
+    if(!topic)return;
+    var found=null;
+    for(var i=0;i<S.hot.length;i++){if(S.hot[i].topic===topic){found=S.hot[i];break;}}
+    if(found){found.heat+=rand(12,30);}
+    else{S.hot.push({topic:topic,heat:rand(30,70)});}
+    if(S.hot.length>30)S.hot.shift();
+  }
+
+  function showToast(a){
+    var root=document.getElementById('toastRoot');
+    var el=document.createElement('div');
+    el.className='ach-toast';
+    el.innerHTML='<div class="ach-toast-icon">'+a.icon+'</div><div><b>成就解锁 · '+a.name+'</b><span>'+a.desc+'</span></div>';
+    root.appendChild(el);
+    setTimeout(function(){el.classList.add('out');},2500);
+    setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},3000);
+  }
+
+  function checkAchievements(){
+    ACHIEVEMENTS.forEach(function(a){
+      if(S.achievements.indexOf(a.id)<0&&a.check(S)){
+        S.achievements.push(a.id);
+        showToast(a);
+      }
+    });
+  }
+
+  function resolveEvent(ev){
+    if(!ev)return ev;
+    var out={};
+    if(ev.resolve){
+      var r=ev.resolve(S)||{};
+      Object.keys(ev).forEach(function(k){out[k]=ev[k];});
+      Object.keys(r).forEach(function(k){out[k]=r[k];});
+    }else{
+      Object.keys(ev).forEach(function(k){out[k]=ev[k];});
+    }
+    if(out.choices&&out.choices.length>1){
+      var r2=mulberry32((S.seed^hashStr(ev.id||ev.title||''))>>>0);
+      var arr=out.choices.slice();
+      for(var i=arr.length-1;i>0;i--){
+        var j=Math.floor(r2()*(i+1)),tmp=arr[i];
+        arr[i]=arr[j];arr[j]=tmp;
+      }
+      out.choices=arr;
+    }
+    return out;
+  }
+  function getCurrentEvent(){
+    var list=S.runEvents[S.stageIndex]||[];
+    while(S.eventIndex<list.length){
+      var ev=resolveEvent(list[S.eventIndex]);
+      if(!ev.when||ev.when(S))return ev;
+      S.eventIndex++;
+    }
+    return null;
+  }
+
+  function renderHeader(){
+    var chip=document.getElementById('ageChip');
+    var exit=document.getElementById('exitBtn');
+    var moodChip=document.getElementById('moodChip');
+    var m=mood();
+    moodChip.textContent=m.e+' '+m.t;
+    if(S.screen==='intro'){chip.textContent='尚未出生';}
+    else if(S.screen==='create'){chip.textContent='投胎中';}
+    else if(S.screen==='end'){chip.textContent=S.gender+' · 终年 '+S.age+' 岁 · '+yearOf(S.age)+' 年';}
+    else{chip.textContent=S.gender+' · '+STAGES[S.stageIndex].name+' · '+S.age+' 岁 · '+yearOf(S.age)+' 年';}
+    exit.classList.toggle('hidden',S.screen!=='play');
+  }
+
+  function renderStageBanner(){
+    var el=document.getElementById('stageBanner');
+    if(S.screen!=='play'||S.view==='interlude'){el.innerHTML='';return;}
+    var st=STAGES[S.stageIndex];
+    el.innerHTML='<div class="stage-banner"><div class="name">'+st.name+'</div><div class="sub">'+st.sub+'</div></div>';
+  }
+
+  function renderStats(){
+    var el=document.getElementById('statsRow');
+    if(S.screen!=='play'){el.innerHTML='';return;}
+    var html=STAT_KEYS.map(function(k){
+      var v=S.stats[k.key];
+      return '<div class="stat"><div class="lbl"><span>'+k.name+'</span><b>'+v+'</b></div><div class="track"><i style="width:'+v+'%;background:'+k.color+'"></i></div></div>';
+    }).join('');
+    if(S.flags.debt){
+      html+='<div class="stat" style="border-color:rgba(224,131,111,.45)"><div class="lbl"><span style="color:var(--coral)">债务</span><b style="color:var(--coral)">负债中</b></div><div class="track"><i style="width:100%;background:var(--coral)"></i></div></div>';
+    }
+    el.innerHTML=html;
+  }
+
+  function renderGazeBody(deltas){
+    var avg=Math.round(GROUPS.reduce(function(a,g){return a+S.gaze[g.key];},0)/GROUPS.length);
+    var rows=GROUPS.map(function(g){
+      var v=S.gaze[g.key];
+      var info=gazeInfo(v,g.key);
+      var pct=(v+100)/2;
+      var d=deltas&&deltas[g.key];
+      var deltaHTML=(d&&d!==0)?'<span class="g-delta" style="color:'+(d>0?'#78b8a6':'#e0836f')+'">'+(d>0?'+':'')+d+'</span>':'';
+      return '<div class="g-row'+(d?' pulse':'')+'" data-g="'+g.key+'">'+deltaHTML+
+        '<div class="g-top">'+eyeSVG(g.color)+'<span class="g-name">'+g.name+'</span><span class="g-label" style="color:'+info.c+'">'+info.t+'</span><span class="g-num">'+v+'</span></div>'+
+        '<div class="g-track"><i style="width:'+pct+'%;background:'+info.c+'"></i></div>'+
+        '<div class="g-thought">“'+(S.thoughts[g.key]||'')+'”</div></div>';
+    }).join('');
+    return '<div class="side-body"><div class="gaze-head"><h3>众生看你</h3><span class="avg">综合 '+avg+'</span></div><div class="gaze-sub">每一次选择，都会有人重新看你一眼</div><div class="gaze-list">'+rows+'</div></div>';
+  }
+
+  function renderHotBody(){
+    var items=S.hot.slice().sort(function(a,b){return b.heat-a.heat;}).slice(0,9);
+    var head='<div class="side-body"><div class="gaze-head"><h3>人生热搜</h3><span class="avg">共 '+S.hot.length+' 条</span></div><div class="gaze-sub">你的一生，在别人的搜索框里</div>';
+    if(!items.length)return head+'<div class="empty-side">还没上榜。<br>做点什么，让世界议论你。</div></div>';
+    return head+'<div class="hot-list">'+items.map(function(h,i){
+      var cls=i===0?'hot-1':(i<3?'hot-2':'hot-3');
+      var badge=i===0?'爆':(i<3?'热':'新');
+      return '<div class="hot-item"><span class="hot-rank '+cls+'">'+(i+1)+'</span><div><div class="hot-topic">'+h.topic+'</div><div class="hot-meta">'+h.heat+' 热度</div></div><span class="hot-badge '+cls+'">'+badge+'</span></div>';
+    }).join('')+'</div></div>';
+  }
+
+  function renderAchBody(){
+    var got=S.achievements.length;
+    return '<div class="side-body"><div class="gaze-head"><h3>成就徽章</h3><span class="avg">'+got+' / '+ACHIEVEMENTS.length+'</span></div><div class="gaze-sub">解锁条件藏在这一生里</div><div class="ach-grid">'+ACHIEVEMENTS.map(function(a){
+      var unlocked=S.achievements.indexOf(a.id)>=0;
+      return '<div class="ach'+(unlocked?'':' locked')+'"><div class="ach-icon">'+(unlocked?a.icon:'🔒')+'</div><div class="ach-name">'+a.name+'</div><div class="ach-desc">'+(unlocked?a.desc:'未解锁')+'</div></div>';
+    }).join('')+'</div></div>';
+  }
+
+  function renderGaze(deltas){
+    var panel=document.getElementById('gazePanel');
+    var tabs=[['gaze','眼光'],['hot','热搜'],['ach','成就']].map(function(t){
+      return '<button class="side-tab'+(S.sideTab===t[0]?' active':'')+'" data-act="tab" data-tab="'+t[0]+'">'+t[1]+'</button>';
+    }).join('');
+    var body='';
+    if(S.sideTab==='hot')body=renderHotBody();
+    else if(S.sideTab==='ach')body=renderAchBody();
+    else body=renderGazeBody(deltas);
+    panel.innerHTML='<div class="side-tabs">'+tabs+'</div>'+body;
+    if(deltas){
+      setTimeout(function(){
+        document.querySelectorAll('.g-row.pulse').forEach(function(n){n.classList.remove('pulse');});
+      },900);
+    }
+  }
+
+  function renderLog(){
+    var card=document.getElementById('logCard');
+    if(S.screen==='intro'||S.screen==='create'){card.classList.add('hidden');return;}
+    card.classList.remove('hidden');
+    var items=S.log.slice();
+    if(!S.showAllLog&&S.screen!=='end')items=items.slice(-4);
+    var html='<div class="log-head"><h3>人生档案</h3>'+(S.screen!=='end'?'<button class="link-btn" data-act="toggleLog">'+(S.showAllLog?'收起':'查看全部')+'</button>':'')+'</div>';
+    if(!items.length){html+='<div class="log-body" style="color:var(--ink-faint)">尚未写下任何事。</div>';}
+    else{
+      html+='<div class="log-list">'+items.map(function(x){
+        return '<div class="log-item"><div class="log-age">'+x.age+'岁<small>'+yearOf(x.age)+' 年</small></div><div class="log-body"><b>'+x.title+'</b><br>你选择：'+x.choice+'。'+x.result+'</div></div>';
+      }).join('')+'</div>';
+    }
+    card.innerHTML=html;
+  }
+
+  function renderIntro(){
+    return '<div class="intro"><div class="eyebrow">投胎 · 出生 · 上学 · 工作 · 结婚 · 生子 · 死亡</div>'+
+      '<h2>众生看你</h2>'+
+      '<div class="lead">一生很短，别人的眼睛很长。</div>'+
+      '<p class="desc">从落地第一声哭开始，到你闭上眼为止。<br>你做的每件事，都会被父母、老师、同事、爱人、孩子和陌生人看在眼里。<br>右侧三组面板：眼光、热搜、成就——他们怎么看你，全在里面。</p>'+
+      '<div class="rules"><span>随机性别与出生年份</span><span>家境偏寒门开局</span><span>大病、旅行、出国、园区都是真选项</span><span>每次开局遭遇重排</span><span>可以结婚，也可以不婚</span><span>可以生孩子，也可以丁克</span><span>会发弹幕，也会上热搜</span><span>可以提前离场</span></div>'+
+      '<button class="primary-btn" data-act="start">开始投胎</button></div>';
+  }
+
+  var ATTR_META=[
+    {k:'looks',n:'容貌',d:'陌生人先看这一项'},
+    {k:'mind',n:'心智',d:'决定你能把话说到哪一步'},
+    {k:'body',n:'体魄',d:'熬夜的账单由它付'},
+    {k:'family',n:'家境',d:'起跑线，也是父母的眼光'},
+    {k:'luck',n:'运气',d:'关键时刻暗中投票'},
+    {k:'spirit',n:'心气',d:'敢不敢不按剧本走'}
+  ];
+
+  function renderCreate(){
+    var p=getPersona(S.attrs);
+    var attrs=ATTR_META.map(function(m){
+      var v=S.attrs[m.k];
+      return '<div class="attr"><div class="top"><span class="nm">'+m.n+'</span><span class="vl">'+v+'</span></div><div class="track"><i style="width:'+v+'%;background:var(--gold)"></i></div><div class="rank">'+rank(v)+' · '+m.d+'</div></div>';
+    }).join('');
+    return '<div class="create"><div class="eyebrow">第一步 · 抓阄</div><h2>这辈子的初始配置</h2>'+
+      '<div class="note">随机生成。不满意可以重掷三次——但命运不保证越掷越好。</div>'+
+      '<div class="attr-grid">'+attrs+'</div>'+
+      '<div class="persona-card"><div class="persona-code">'+p.code+'</div><div><div class="persona-title">'+p.title+'</div><div class="persona-desc">'+p.desc+'</div></div></div>'+
+      '<div class="origin">性别：<b>'+S.gender+'</b>　·　出生：<b>'+S.birthYear+' 年</b>　·　出身：<b>'+originText()+'</b>　·　命运种子：<b>#'+S.seedHex+'</b>　·　剩余重掷次数：<b>'+(3-S.rerolls)+'</b></div>'+
+      '<div class="create-actions"><button class="primary-btn" data-act="confirm">就这辈子了</button>'+
+      '<button class="btn-quiet" data-act="reroll"'+(S.rerolls>=3?' disabled style="opacity:.4"':'')+'>再掷一次</button></div></div>';
+  }
+
+  function renderEvent(){
+    var ev=getCurrentEvent();
+    if(!ev){return '<div class="content"></div>';}
+    var choices=ev.choices.filter(function(c){return !c.when||c.when(S);}).map(function(c){
+      var realIndex=ev.choices.indexOf(c);
+      return '<button class="choice" data-act="choose" data-i="'+realIndex+'">'+c.label+(c.hint?'<span class="hint">'+c.hint+'</span>':'')+'</button>';
+    }).join('');
+    return '<div class="content">'+danmakuHTML(S.stageIndex,ev)+'<div class="eyebrow">'+yearOf(S.age)+' 年 · '+S.age+' 岁 · '+S.gender+' · '+STAGES[S.stageIndex].name+'</div>'+
+      '<h2 class="scene-title">'+ev.title+'</h2><p class="scene-text">'+ev.text+'</p><div class="choices">'+choices+'</div></div>';
+  }
+
+  function renderResult(){
+    var p=S.pending||{};
+    var chips=(p.deltas?Object.keys(p.deltas).filter(function(k){return p.deltas[k]!==0;}).map(function(k){
+      var g=GROUPS.filter(function(x){return x.key===k;})[0];
+      var d=p.deltas[k];
+      return '<span class="delta '+(d>0?'up':'down')+'">'+(g?g.name:k)+' '+(d>0?'+':'')+d+'</span>';
+    }).join(''):'');
+    return '<div class="content">'+danmakuHTML(S.stageIndex,null)+'<div class="eyebrow">'+yearOf(S.age)+' 年 · 这一刻的后果</div>'+
+      '<div class="result-quote">'+p.result+'</div>'+
+      '<div class="delta-wrap">'+chips+'</div>'+
+      '<button class="primary-btn" data-act="continue">继续往下走</button></div>';
+  }
+
+  function renderInterlude(){
+    var p=S.pending||{};
+    var from=p.from||{},to=p.to||{};
+    return '<div class="content"><div class="interlude-num">'+to.age+'</div>'+
+      '<div class="eyebrow">时间快进 · '+yearOf(from.age)+' → '+yearOf(to.age)+'</div>'+
+      '<h2 class="scene-title">从'+from.name+'到'+to.name+'</h2>'+
+      '<p class="scene-text">'+to.sub+'。你又往前走了一段，身边的人换了一批，看你的眼神也换了一批。</p>'+
+      '<button class="primary-btn" data-act="continue">继续</button></div>';
+  }
+
+  function computeEnding(){
+    var avg=Math.round(GROUPS.reduce(function(a,g){return a+S.gaze[g.key];},0)/GROUPS.length);
+    var tags=[];
+    if(S.gaze.self>=72&&S.gaze.society<40)tags.push('清醒的局外人');
+    if(hasKid(S)&&S.gaze.parents>=72&&S.gaze.child>=68)tags.push('家族的脊梁');
+    if(S.stats.wealth>=72&&S.stats.health<45)tags.push('用命换过钱的人');
+    if(S.stats.joy>=72)tags.push('会把日子过下去的人');
+    if(S.gaze.society>=72)tags.push('别人家的标杆');
+    if(S.gaze.self>=65)tags.push(S.gender==='女'?'没按模板活的女人':'没活成标准答案的男人');
+    if(S.flags.neverMarried)tags.push('选择不婚的人');
+    if(S.flags.myanmar)tags.push('再也没回来的人');
+    else if(S.flags.myanmarReturn)tags.push('从那扇门里走出来的人');
+    if(S.flags.cancerFree||S.flags.ill)tags.push('跟病痛打过交道的人');
+    if(S.flags.traveled)tags.push('真的出发过的人');
+    if(S.flags.abroad)tags.push('在别处生活过的人');
+    if(S.flags.divorced)tags.push('从围城里出来的人');
+    if(S.flags.adopted)tags.push('被选择成为父母的人');
+    if(S.flags.cat)tags.push('有猫的人');
+    if(avg<20)tags.push('几乎没被看见');
+    if(!tags.length)tags.push('活过一生的人');
+    var epitaph;
+    var p=pronoun();
+    if(S.flags.myanmar&&!S.flags.myanmarReturn)epitaph=p+'再也没有回来。有人在电话里，等了很多年。';
+    else if(S.endType==='exit')epitaph=p+'在这里停下了。别人继续走路，只是偶尔提起'+p+'。';
+    else if(S.gaze.self>=70)epitaph='别人怎么看，'+p+'最终只认自己这一版。';
+    else if(avg>=65)epitaph='大多数人记得'+p+'，记得的方式各不相同。';
+    else epitaph=p+'来过。有人记得，有人不记得。';
+    return {avg:avg,tags:tags.slice(0,5),epitaph:epitaph};
+  }
+
+  function renderEnd(){
+    var e=S.ending;
+    var stats=STAT_KEYS.map(function(k){
+      return '<div class="end-stat"><b>'+S.stats[k.key]+'</b><span>'+k.name+'</span></div>';
+    }).join('')+'<div class="end-stat"><b>'+e.avg+'</b><span>综合目光</span></div>';
+    var tags=e.tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join('');
+    var cause=S.endType==='exit'?'你选择了提前离场。':'这一世自然走到尽头。';
+    var achIcons=ACHIEVEMENTS.filter(function(a){return S.achievements.indexOf(a.id)>=0;}).map(function(a){return '<span class="ach-chip" title="'+a.name+'">'+a.icon+'</span>';}).join('');
+    var hotTop=S.hot.slice().sort(function(a,b){return b.heat-a.heat;}).slice(0,3).map(function(h,i){return '<div>'+(i+1)+'. '+h.topic+' · '+h.heat+' 热度</div>';}).join('');
+    return '<div class="end-hero"><div class="small">'+(S.endType==='exit'?'提前落幕':'落幕')+'</div><h2>这一世，结束了</h2><p>'+cause+'<br>'+S.gender+' · '+S.birthYear+'—'+yearOf(S.age)+' 年 · 终年 '+S.age+' 岁 · 以下，是众生最后看你的一眼。</p></div>'+
+      '<div class="end-body"><div class="end-stats">'+stats+'</div><div class="tags">'+tags+'</div>'+
+      '<div class="report-card"><div class="report-head">📕 我的人生小结</div>'+
+      '<div class="report-persona">'+(S.persona?S.persona.code+' · '+S.persona.title:'人格未生成')+'　·　'+S.gender+' · 生于 '+S.birthYear+' 年 · 命运种子 #'+S.seedHex+'</div>'+
+      '<div class="report-text">从 '+S.birthYear+' 年到 '+yearOf(S.age)+' 年，活到 '+S.age+' 岁。被 11 双眼睛看过，上过 '+S.hot.length+' 次热搜，解锁 '+S.achievements.length+' 枚徽章。'+e.epitaph+'</div>'+
+      '<div class="report-tags">'+tags+'</div>'+
+      '<div class="report-foot">成就：'+(achIcons||'无')+'</div>'+
+      (hotTop?'<div class="report-hot">上过热搜：<br>'+hotTop+'</div>':'')+'</div>'+
+      '<div class="epitaph">“'+e.epitaph+'”</div>'+
+      '<div class="end-actions"><button class="primary-btn" data-act="restart">再投一次胎</button></div></div>';
+  }
+
+  function renderAll(deltas){
+    var layout=document.getElementById('layout');
+    layout.classList.toggle('wide',S.screen==='intro'||S.screen==='create');
+    var card=document.getElementById('contentCard');
+    var html='';
+    if(S.screen==='intro')html=renderIntro();
+    else if(S.screen==='create')html=renderCreate();
+    else if(S.screen==='end')html=renderEnd();
+    else if(S.view==='result')html=renderResult();
+    else if(S.view==='interlude')html=renderInterlude();
+    else html=renderEvent();
+    card.innerHTML=html;
+    renderHeader();renderStageBanner();renderStats();renderLog();renderGaze(deltas);
+  }
+
+  function getEvent(){return getCurrentEvent();}
+
+  function choose(i){
+    var ev=getEvent();
+    if(!ev)return;
+    var ch=ev.choices[i];
+    if(!ch||(ch.when&&!ch.when(S)))return;
+    var result=ch.result||'';
+    var effects=ch.effects||{};
+    var thoughts=ch.thoughts||{};
+    var rollFlags=null;
+    if(ch.roll){
+      var chance=clamp(ch.roll.chance(S),0.03,0.97);
+      var ok=rnd()<chance;
+      var b=ok?ch.roll.success:ch.roll.fail;
+      result=(b.result||result)+(ch.roll.suffix?ch.roll.suffix(ok):(ok?'（赌赢了。）':'（没赌赢。）'));
+      effects=Object.assign({},effects,b.effects||{});
+      thoughts=Object.assign({},thoughts,b.thoughts||{});
+      if(b.flags)rollFlags=b.flags;
+    }
+    if(ch.flags)Object.assign(S.flags,ch.flags);
+    if(rollFlags)Object.assign(S.flags,rollFlags);
+    var deltas={};
+    Object.keys(effects).forEach(function(k){
+      if(k in S.stats){S.stats[k]=clamp(S.stats[k]+effects[k],0,100);}
+      else if(k in S.gaze){
+        var before=S.gaze[k];
+        S.gaze[k]=clamp(before+effects[k],-100,100);
+        deltas[k]=S.gaze[k]-before;
+      }
+    });
+    Object.assign(S.thoughts,thoughts);
+    var topic=HOT_MAP[ch.label]||('#我'+ch.label.replace(/[^A-Za-z0-9\u4e00-\u9fa5]/g,'')+'之后#');
+    addHot(topic);
+    S.log.push({age:S.age,title:ev.title,choice:ch.label,result:result});
+    S.pending={result:result,deltas:deltas};
+    S.view='result';
+    checkAchievements();
+    renderAll(deltas);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function nextStage(){
+    var next=STAGES[S.stageIndex+1];
+    if(!next){endLife('natural');return;}
+    S.pending={from:STAGES[S.stageIndex],to:next};
+    S.view='interlude';
+    renderAll();
+  }
+
+  function continueGame(){
+    if(S.view==='result'){
+      S.eventIndex++;
+      S.view='event';
+      if(!getEvent()){nextStage();return;}
+      renderAll();
+    }else if(S.view==='interlude'){
+      S.stageIndex++;
+      S.age=STAGES[S.stageIndex].age;
+      S.eventIndex=0;
+      S.view='event';
+      if(!getEvent()){nextStage();return;}
+      renderAll();
+    }
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function endLife(type){
+    S.endType=type;
+    if(type==='exit'){
+      S.log.push({age:S.age,title:'你按下了停止键',choice:'提前离场',result:'这一世没有走到自然终点。'});
+      GROUPS.forEach(function(g){
+        S.gaze[g.key]=clamp(S.gaze[g.key]-8,-100,100);
+        if(g.key==='self')S.thoughts[g.key]='我按下了停止键。';
+        else if(g.key==='parents')S.thoughts[g.key]=pronoun()+'走了。日子还得过。';
+        else if(g.key==='spouse')S.thoughts[g.key]='来不及说再见。';
+        else if(g.key==='child')S.thoughts[g.key]=hasKid(S)?'没等到我长大。':'听别人提起过这个名字。';
+        else S.thoughts[g.key]=pronoun()+'走了。日子照过。';
+      });
+    }else{
+      S.age=78;
+      S.log.push({age:S.age,title:'这一世走到终点',choice:'自然离世',result:'床边有人，也可能没有人。窗外是普通的一天。'});
+      GROUPS.forEach(function(g){
+        if(g.key==='self')S.thoughts[g.key]='我闭上了眼。';
+        else if(g.key==='child')S.thoughts[g.key]=hasKid(S)?'留在了我的记忆里。':'我不认识，只听过。';
+      });
+    }
+    S.ending=computeEnding();
+    S.screen='end';S.view=null;S.pending=null;
+    checkAchievements();
+    renderAll();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function openExitModal(){
+    var root=document.getElementById('modalRoot');
+    root.innerHTML='<div class="modal-mask"><div class="modal"><h3>在这里停下吗？</h3>'+
+      '<p>这一世还没写完。你会在 '+yearOf(S.age)+' 年、'+S.age+' 岁离开，留下的人照常吃饭、上班、过日子，只是偶尔提起你。</p>'+
+      '<p>所有人对你的最后一眼，也会停在今天。</p>'+
+      '<div class="soft">游戏之外，如果你也正被这个念头缠住，先找个人说说。别一个人扛。</div>'+
+      '<div class="modal-actions"><button class="btn-quiet" data-act="cancelExit">再想想</button><button class="btn-danger" data-act="confirmExit">就这样</button></div></div></div>';
+  }
+
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-act]');
+    if(!t)return;
+    var act=t.getAttribute('data-act');
+    if(act==='start'){rollSeed();S.screen='create';renderAll();}
+    else if(act==='reroll'){
+      if(S.rerolls<3){S.attrs=freshAttrs();S.rerolls++;rollSeed();renderAll();}
+    }
+    else if(act==='confirm'){initStats();buildRunEvents();checkAchievements();S.screen='play';S.view='event';S.age=0;renderAll();}
+    else if(act==='choose'){choose(parseInt(t.getAttribute('data-i'),10));}
+    else if(act==='continue'){continueGame();}
+    else if(act==='tab'){S.sideTab=t.getAttribute('data-tab');renderGaze();}
+    else if(act==='toggleLog'){S.showAllLog=!S.showAllLog;renderLog();}
+    else if(act==='restart'){
+      document.getElementById('toastRoot').innerHTML='';
+      S=newGame();renderAll();window.scrollTo({top:0,behavior:'smooth'});
+    }
+    else if(act==='cancelExit'){document.getElementById('modalRoot').innerHTML='';}
+    else if(act==='confirmExit'){document.getElementById('modalRoot').innerHTML='';endLife('exit');}
+  });
+
+  document.getElementById('exitBtn').addEventListener('click',openExitModal);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
